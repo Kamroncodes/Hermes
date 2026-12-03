@@ -4469,7 +4469,7 @@ async function trkSaveEdit(coll, id) {
 const trkEl = () => (view === "ext" && document.getElementById("extinfo")) || document.getElementById("trkinfo");   // on the extension page the message sits inside its card, on any screen size
 function trkInfo(msg, append) { const n = trkEl(); if (n) { const prev = append ? n.textContent.replace(/\s*Currently importing: \d+\/\d+$/, "") : ""; n.textContent = (prev ? prev + " " : "") + (msg || ""); n.hidden = !n.textContent; } }
 async function trkExport() {
-  const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
+  const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : browserDownloads;
   if (!dl) { trkInfo("Saving files isn't available in this view. Open the page in Claude and try again."); return; }
   if (trackerDb) { grSubscribe(); for (let k = 0; k < 80 && !grData.loaded; k++) await new Promise(r => setTimeout(r, 100)); }   // your Grammar list goes in the file too
   if (!grData.loaded) { trkInfo("Your Grammar list hasn't loaded yet. Try again in a moment."); return; }
@@ -6919,6 +6919,34 @@ toTop.addEventListener("click", () => { const calm = window.matchMedia("(prefers
 
 syncNav();
 
+// ---- Website mode: outside Claude there is no cloud database, so this browser's storage stands in for it ----
+// Same calls the app makes on the cloud database (collection/doc, add/set/update/delete, onSnapshot), kept in localStorage.
+const LDB_KEY = "hermes-db.v1";
+function localDb() {
+  let docs = {};
+  try { docs = JSON.parse(localStorage.getItem(LDB_KEY) || "{}") || {}; } catch (e) { docs = {}; }
+  const subs = new Map();   // collection path -> Set of listeners
+  const parentOf = p => p.slice(0, p.lastIndexOf("/"));
+  const snapOf = col => ({ metadata: { fromCache: false }, docs: Object.keys(docs).filter(p => parentOf(p) === col).map(p => ({ id: p.slice(col.length + 1), exists: true, data: () => clone(docs[p]) })) });
+  const notify = col => { const s = subs.get(col); if (s) setTimeout(() => s.forEach(fn => { try { fn(snapOf(col)); } catch (e) { console.error(e); } }), 0); };
+  const persist = () => localStorage.setItem(LDB_KEY, JSON.stringify(docs));
+  const write = (p, v) => { if (v === undefined) delete docs[p]; else docs[p] = clone(v); persist(); notify(parentOf(p)); };
+  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+  const doc = p => ({ id: p.slice(p.lastIndexOf("/") + 1),
+    set: async v => write(p, v),
+    update: async v => write(p, Object.assign({}, docs[p] || {}, v)),
+    delete: async () => write(p, undefined) });
+  const collection = col => ({
+    doc: id => doc(col + "/" + id),
+    add: async v => { const id = newId(); write(col + "/" + id, v); return { id }; },
+    onSnapshot: (fn, err) => { if (!subs.has(col)) subs.set(col, new Set()); subs.get(col).add(fn); notify(col); return () => subs.get(col).delete(fn); } });
+  return { collection, doc };
+}
+const browserDownloads = { save: async ({ filename, data }) => {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+} };
+
 // ---- Boot: deck file, then cloud database (or this browser's storage) ----
 const LS_KEY = "kanji-steps.v3";
 function useLocal() {
@@ -6936,12 +6964,14 @@ async function boot() {
   } catch (e) { app.innerHTML = `<div class="notice">The card list could not be loaded. Reload the page to try again.</div>`; setSave("error"); return; }
   renderToday();
   try {
-    if (window.claude && window.claude.use) {
-      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
+    const inClaude = !!(window.claude && window.claude.use);
+    let siteDb = null; if (!inClaude) { try { siteDb = localDb(); localStorage.setItem(LDB_KEY + ".t", "1"); } catch (e) { siteDb = null; } }
+    if (inClaude || siteDb) {
+      const [db, user] = inClaude ? await Promise.all([window.claude.use("db"), window.claude.use("user")]) : [siteDb, { id: async () => "local" }];
       const uid = user ? await user.id() : null;
       if (db && uid) {
         const col = db.collection("data/users/" + uid);
-        store = { mode: "cloud", save: (id, rec) => col.doc(id).set(rec), remove: id => col.doc(id).delete(), saveCfg: o => col.doc("cfg-overrides").set(o), saveTrk: ids => col.doc("cfg-tracker").set({ sent: ids }), saveCust: o => col.doc("cfg-custom").set(o), saveChg: ids => col.doc("cfg-stagechanges").set({ ids }) };
+        store = { mode: inClaude ? "cloud" : "local", save: (id, rec) => col.doc(id).set(rec), remove: id => col.doc(id).delete(), saveCfg: o => col.doc("cfg-overrides").set(o), saveTrk: ids => col.doc("cfg-tracker").set({ sent: ids }), saveCust: o => col.doc("cfg-custom").set(o), saveChg: ids => col.doc("cfg-stagechanges").set({ ids }) };
         // Everything you add (vocab and kanji lists, activity rounds, your dictionary levels) lives in your own private space,
         // so anyone else who opens the app starts with a clean slate and can't see or change your data.
         const mine = "data/users/" + uid + "/my/";
