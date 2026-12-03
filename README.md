@@ -17,7 +17,9 @@ It is a single static page (`index.html`) with its data in JSON files next to it
 
 ## Saving progress
 
-On this website, progress is saved in your own browser (local storage). It stays on that device and browser, and clearing site data erases it.
+On this website, everything you do (flashcard progress, your Library lists, Practice rounds, saved sentences) is saved in your own browser's local storage. It stays on that device and browser, and clearing site data erases it. Each visitor has their own separate data.
+
+Features that ask Claude to write or check something (new practice sentences, sentence breakdowns, answer checking) only work when Hermes is opened as an artifact on claude.ai; on the website they show a note saying so.
 
 ## Credits
 
