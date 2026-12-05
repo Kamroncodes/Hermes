@@ -164,6 +164,7 @@ details.lv > .in { padding: 0 16px 16px; display: flex; flex-direction: column; 
 
 
 .credit { font-size: 14.5px; color: var(--muted); }
+.credit a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 /* Kanji Flashcards pages match Vocab Practice: Back/Exit on the left, page name centered */
@@ -1375,7 +1376,7 @@ function renderHome() {
     <label class="row czlisten"><input type="checkbox" data-act="k-stack" ${kStack ? "checked" : ""}><span><b>Stack cards by response input</b><span class="small"> Orders lessons and reviews so all the English answers come first and the Japanese answers come after, so you aren't switching keyboards back and forth.</span></span></label>
     <p class="small" style="margin-top:-4px">Want to practice handwriting? Switch your device's keyboard to handwriting: on a phone, add a Japanese handwriting keyboard; on Windows, use the touch keyboard's handwriting mode or the IME Pad.</p>
     <h2 style="margin-top:8px">Credits</h2>
-    <p class="credit">Kanji and vocabulary data, including the English meanings, follow KANJIDIC2 and JMdict (EDRDG, used under their licence); kanji parts and stroke data from KanjiVG (kanjivg.tagaini.net, CC BY-SA 3.0); JLPT levels from Jonathan Waller's lists (tanos.co.uk, CC BY) and Tagaini Jisho (CC BY-SA), adjusted by hand; word and kanji frequency from Jiten (jiten.moe, CC BY-SA 4.0); example sentences from the Tatoeba Project (tatoeba.org, CC BY 2.0 FR); radical names from Wikipedia (CC BY-SA).</p>
+    <p class="credit">Kanji and vocabulary data, including the English meanings, follow <a href="https://www.edrdg.org/wiki/index.php/KANJIDIC_Project" target="_blank" rel="noopener">KANJIDIC2</a> and <a href="https://www.edrdg.org/jmdict/j_jmdict.html" target="_blank" rel="noopener">JMdict</a>, the property of the <a href="https://www.edrdg.org/" target="_blank" rel="noopener">Electronic Dictionary Research and Development Group</a>, used in conformance with the group's <a href="https://www.edrdg.org/edrdg/licence.html" target="_blank" rel="noopener">licence</a> (CC BY-SA 4.0); kanji parts and stroke data from <a href="https://kanjivg.tagaini.net/" target="_blank" rel="noopener">KanjiVG</a> (CC BY-SA 3.0); JLPT levels from <a href="http://www.tanos.co.uk/jlpt/" target="_blank" rel="noopener">Jonathan Waller's lists</a> (CC BY) and <a href="https://www.tagaini.net/" target="_blank" rel="noopener">Tagaini Jisho</a> (CC BY-SA), adjusted by hand; word and kanji frequency from <a href="https://jiten.moe/" target="_blank" rel="noopener">Jiten</a> (CC BY-SA 4.0); example sentences from the <a href="https://tatoeba.org/" target="_blank" rel="noopener">Tatoeba Project</a> (CC BY 2.0 FR); radical names from <a href="https://en.wikipedia.org/wiki/Kangxi_radical" target="_blank" rel="noopener">Wikipedia</a> (CC BY-SA). The data has been selected, combined and reformatted for Hermes, and these adapted files are shared under the same licences. Japanese text was split into words ahead of time with <a href="https://github.com/takuyaa/kuromoji.js" target="_blank" rel="noopener">kuromoji.js</a> (Apache 2.0).</p>
   </div>`;
 }
 

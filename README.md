@@ -47,9 +47,25 @@ The extension doesn't sync with Hermes automatically. Whenever your lists change
 
 ## Credits
 
-Dictionary data comes from [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) by the Electronic Dictionary Research and Development Group, used under the [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) licence.
+Hermes is built on these open data sources:
 
-The extension uses [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and its dictionary to split Japanese text into words, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+| Data | Source | Licence |
+| --- | --- | --- |
+| Vocabulary, English meanings, antonyms | [JMdict](https://www.edrdg.org/jmdict/j_jmdict.html) | [EDRDG licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0) |
+| Kanji readings and meanings | [KANJIDIC2](https://www.edrdg.org/wiki/index.php/KANJIDIC_Project) | [EDRDG licence](https://www.edrdg.org/edrdg/licence.html) (CC BY-SA 4.0) |
+| Kanji parts and stroke data | [KanjiVG](https://kanjivg.tagaini.net/) | [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/) |
+| JLPT levels | [Jonathan Waller's JLPT lists](http://www.tanos.co.uk/jlpt/) and [Tagaini Jisho](https://www.tagaini.net/), adjusted by hand | CC BY / CC BY-SA |
+| Word and kanji frequency | [Jiten](https://jiten.moe/) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Example sentences | [Tatoeba Project](https://tatoeba.org/) | [CC BY 2.0 FR](https://creativecommons.org/licenses/by/2.0/fr/) |
+| Radical names | [Wikipedia](https://en.wikipedia.org/wiki/Kangxi_radical) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+
+JMdict and KANJIDIC2 are the property of the [Electronic Dictionary Research and Development Group](https://www.edrdg.org/) and are used in conformance with the group's licence.
+
+The data files in this repo (`deck.json`, `jmdict.json`, `examples.json`, `gex.json`, `antonyms.json`) have been selected, combined and reformatted from these sources. They are shared under the same licences as the sources they come from.
+
+[kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache License 2.0) was used ahead of time to match example sentences to grammar points.
+
+The extension bundles its own copy of the JMdict data (same licence as above) and uses [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and its dictionary to split Japanese text into words, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Run it locally
 
