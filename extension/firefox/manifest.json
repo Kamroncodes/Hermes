@@ -1,21 +1,32 @@
 {
-  "manifest_version": 3,
+  "manifest_version": 2,
   "name": "Japanese Study Reader",
-  "version": "1.10.0.2",
-  "version_name": "Hermes_Extension_a.01.010_e.00.002",
+  "version": "2.0.2.0",
   "description": "Furigana for kanji you haven't learned, known-word and grammar estimates, vocab highlights and grammar bars, driven by your Vocab and Grammar lists in Hermes.",
-  "minimum_chrome_version": "116",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "japanese-study-reader@kamron.example",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": {
+        "required": [
+          "websiteContent"
+        ]
+      }
+    }
+  },
   "permissions": [
     "storage",
-    "offscreen",
-    "contextMenus",
-    "clipboardWrite"
-  ],
-  "host_permissions": [
+    "menus",
+    "clipboardWrite",
     "https://assets.languagepod101.com/*"
   ],
   "background": {
-    "service_worker": "sw.js"
+    "scripts": [
+      "lib/kuromoji.js",
+      "background.js",
+      "menus.js"
+    ],
+    "persistent": false
   },
   "content_scripts": [
     {
@@ -34,7 +45,7 @@
       "run_at": "document_idle"
     }
   ],
-  "action": {
+  "browser_action": {
     "default_popup": "popup.html",
     "default_title": "Japanese Study Reader",
     "default_icon": {

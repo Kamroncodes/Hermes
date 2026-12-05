@@ -1,0 +1,31 @@
+<!doctype html><meta charset="utf-8">
+<style>
+ :root{--ink:#FFF;--muted:#9C9B99;--sage:#75825A;--olive:#464625;--cream:#F2DB8D;--yel:#FFD84D}
+ *{box-sizing:border-box}
+ body{margin:0;width:290px;background:#000;color:var(--ink);font:14px/1.45 system-ui,"Hiragino Sans","Yu Gothic",sans-serif;padding:14px;border:2px solid var(--sage)}
+ .opt{display:flex;align-items:center;gap:8px;font-weight:600;padding:4px 0;cursor:pointer}
+ .opt.sub{margin-left:38px;font-weight:500;font-size:13px;align-items:flex-start}
+ .opt.dim{opacity:.6}
+ input.sw{appearance:none;-webkit-appearance:none;position:relative;width:30px;height:18px;border-radius:9px;background:var(--olive);margin:0;flex:none;cursor:pointer;transition:background .15s}
+ input.sw::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--muted);transition:left .15s,background .15s}
+ input.sw:checked{background:var(--sage)} input.sw:checked::after{left:14px;background:var(--cream)}
+ input.ck{appearance:none;-webkit-appearance:none;width:16px;height:16px;border:2px solid var(--muted);border-radius:4px;margin:2px 0 0;flex:none;cursor:pointer;display:grid;place-items:center}
+ input.ck:checked{background:var(--sage);border-color:var(--cream)}
+ input.ck:checked::after{content:"✓";color:#000;font:900 11px/1 system-ui}
+ input:focus-visible,button:focus-visible{outline:2px solid var(--yel);outline-offset:2px}
+ .host{color:var(--cream);font-weight:700;word-break:break-all}
+ .note{margin:2px 0 6px 38px;font-size:12px;color:var(--muted)}
+ .btns{display:flex;gap:8px;margin-top:12px}
+ button{flex:1;font:700 13px system-ui;border-radius:10px;padding:6px 12px;cursor:pointer;background:transparent;color:#FFF;border:2px solid var(--muted)}
+ button:hover{border-color:var(--yel)}
+</style>
+<label class="opt" id="badgeRow"><input type="checkbox" class="sw" id="badge">Show badge</label>
+<div id="siteBox" hidden>
+ <label class="opt"><input type="checkbox" class="sw" id="off">Turn off on this site</label>
+ <div id="offBox" hidden>
+  <label class="opt sub"><input type="checkbox" class="ck" id="always"><span>Always keep it off on<br><span class="host" id="host"></span></span></label>
+  <div class="note" id="note"></div>
+ </div>
+</div>
+<div class="btns"><button id="imp">Import</button><button id="opt">Options</button></div>
+<script src="popup.js"></script>

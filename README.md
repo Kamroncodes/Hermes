@@ -7,7 +7,9 @@ A Japanese study app: kana, kanji and vocabulary flashcards on a nine-step revie
 
 It is a single static page (`index.html`) with its data in JSON files next to it, so it runs on any static host, including GitHub Pages.
 
-The repo also holds a companion Chrome extension, **Japanese Study Reader**, in [`extension/`](extension/). See [Browser extension](#browser-extension) below.
+The repo also holds a companion browser extension for Chrome and Firefox, **Japanese Study Reader**, in [`extension/`](extension/). See [Browser extension](#browser-extension) below.
+
+**Current version:** app 02.000, extension 02.000 (build `Hermes_Extension_a.02.000_e.02.000`).
 
 ## Files
 
@@ -34,11 +36,27 @@ Japanese Study Reader brings your Hermes study lists to any Japanese web page. I
 - estimates how many of the page's words and grammar points you already know
 - highlights your vocabulary and marks grammar points with bars
 
-### Install (Chrome or Edge, version 116 or later)
+The [`extension/`](extension/) folder has three versions:
 
-1. Download this repo (**Code → Download ZIP**) and unzip it.
-2. Open `chrome://extensions` and turn on **Developer mode**.
-3. Click **Load unpacked** and choose the `extension` folder.
+| Folder | What it is |
+| --- | --- |
+| [`extension/chrome`](extension/chrome) | Ready to install in Chrome or Edge |
+| [`extension/firefox`](extension/firefox) | Ready to install in Firefox |
+| [`extension/source`](extension/source) | The source, build scripts and input lists used to make the packages. Its [README](extension/source/README.md) explains how each generated file is rebuilt. |
+
+To install, first download this repo (**Code → Download ZIP**) and unzip it.
+
+### Install in Chrome or Edge (version 116 or later)
+
+1. Open `chrome://extensions` (in Edge, `edge://extensions`) and turn on **Developer mode**.
+2. Click **Load unpacked** and choose the `extension/chrome` folder.
+
+### Install in Firefox (version 140 or later)
+
+1. Open `about:debugging#/runtime/this-firefox`.
+2. Click **Load Temporary Add-on** and choose `extension/firefox/manifest.json`.
+
+Firefox removes a temporary add-on when it closes, so you'll need to load it again after restarting.
 
 ### Connect it to Hermes
 
@@ -68,7 +86,7 @@ The data files in this repo (`deck.json`, `jmdict.json`, `examples.json`, `gex.j
 
 [kuromoji.js](https://github.com/takuyaa/kuromoji.js) (Apache License 2.0) was used ahead of time to match example sentences to grammar points.
 
-The extension bundles its own copy of the JMdict data (same licence as above) and uses [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and its dictionary to split Japanese text into words, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
+The extension bundles its own copy of the JMdict data (same licence as above), uses JLPT word lists by Jonathan Waller as redistributed in [open-anki-jlpt-decks](https://github.com/jamsinclair/open-anki-jlpt-decks) (MIT) and Tagaini Jisho's lists, and uses [kuromoji.js](https://github.com/takuyaa/kuromoji.js) and its dictionary to split Japanese text into words, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0).
 
 ## Run it locally
 

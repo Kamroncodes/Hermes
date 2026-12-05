@@ -443,11 +443,19 @@
   let queued = new Set();
   const setQueued = list => { queued = new Set((list || []).filter(a => a && !a.exported).map(a => a.key)); };
   function markQueued() { for (const el of document.querySelectorAll(".jls-w[data-jl], .jls-lw[data-jl], [data-q]")) { const m = meta.get(el); if (m) el.toggleAttribute("data-q", queued.has(m.key)); } }
+  // How a word goes on your list: the spelling you saw when it's in kana and is a usual way to write it (ギター, ダメ, ある),
+  // never a rare kanji for a word that's usually written in kana; kanji words keep their kanji with a hiragana reading.
+  function addForms(e, seen) {
+    const isK = t => /[\u3400-\u9fff々]/.test(t), kata = t => /[ァ-ヺ]/.test(t), lf = e.d || e.k[0] || e.r[0] || "", rd = e.r.find(x => !kata(x)) || e.r[0] || "";
+    if (isK(seen) && e.k.includes(seen)) return { kanji: seen, hiragana: rd };
+    if (seen && !isK(seen) && (kata(seen) || !isK(lf) || !e.k.length)) return { kanji: "", hiragana: e.r.includes(seen) ? seen : isK(lf) ? e.r[0] || seen : lf };
+    return isK(lf) ? { kanji: lf, hiragana: rd } : { kanji: "", hiragana: lf || rd };
+  }
   async function addWord(status) {
     if (!curEntry) return;
     const label = { learned: "Learning 1", studying: "Studying 1", discovered: "Discovering 1" }[status] || "Discovering 1";
     const st = await B.storage.local.get("added"); const added = st.added || [];
-    const e = curEntry, kanji = e.k.find(x => x === curKey) || e.k[0] || "", hiragana = e.r[0] || "";
+    const { kanji, hiragana } = addForms(curEntry, curKey), e = curEntry;
     const msg = pShadow.getElementById("addmsg"), btns = pShadow.querySelectorAll('[data-act="addword-discovered"],[data-act="addword-studying"],[data-act="addword-learned"]');
     if (inTracker(curKey, e)) { if (msg) msg.textContent = "Already on your Vocab list."; btns.forEach(b => { b.disabled = true; }); return; }
     const queuedItem = added.find(a => a.key === curKey && !a.exported);

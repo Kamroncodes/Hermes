@@ -19,7 +19,7 @@ html:not(.jls-dict-off) .jls-w:hover { outline: 1px solid rgba(255, 170, 60, 0.9
 html.jls-hl.jls-hl-mastered   .jls-lw[data-st="mastered"]   { background: rgba(154, 132, 196, 0.45); }
 html.jls-hl.jls-hl-learned    .jls-lw[data-st="learned"]    { background: rgba(106, 147, 86, 0.42); }
 html.jls-hl.jls-hl-studying   .jls-lw[data-st="studying"]   { background: rgba(196, 162, 53, 0.45); }
-html.jls-hl.jls-hl-discovered .jls-lw[data-st="discovered"] { background: rgba(79, 114, 168, 0.40); }
+html.jls-hl.jls-hl-discovered .jls-lw[data-st="discovered"] { background: rgba(140, 180, 240, 0.65); }   /* subtitles: a lighter blue, so it shows on the grey subtitle box */
 html.jls-goal.jls-goal-1 .jls-lw[data-jl="1"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="2"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="3"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
 html.jls-goal.jls-goal-2 .jls-lw[data-jl="2"], html.jls-goal.jls-goal-2 .jls-lw[data-jl="3"], html.jls-goal.jls-goal-2 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-2 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
 html.jls-goal.jls-goal-3 .jls-lw[data-jl="3"], html.jls-goal.jls-goal-3 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-3 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }

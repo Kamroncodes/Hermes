@@ -1,4 +1,6 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}.npver { display: flex; align-items: center; justify-content: center; font-size: 13px; color: var(--grey); padding: 6px 8px; text-align: center; }   /* Hermes: version number beside Settings in the Library menu */
+.gactl { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0 18px; } .gdrawer .gactl select.st { font-size: 13px; padding: 4px 4px 4px 8px; min-height: 0; height: auto; width: auto; min-width: 0; flex: none; margin: 0; field-sizing: content; } .gdrawer .gactl .badge { font-size: 13px; padding: 3px 9px; margin: 0; min-height: 0; line-height: 1.4; }   /* stage, level and category: small, with room between */   /* Breakdown: a grammar point's stage, as on the Grammar list */
+</style></head><body>
 <title>Hermes</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@600&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
@@ -58,6 +60,7 @@ button, input, select { font: inherit; }
        /* stage pills fit on two rows */
   .prd { display: none; }   /* directions and notes inside an opened activity are desktop only */
   .sess { gap: 8px; }
+  .qsess > .prog { order: 1; margin-top: 4px; } .qsess > .bar-top { order: 2; }   /* flashcard questions and lessons: the card sits at the top, progress, count and Back below it */
   .sess .face { padding: 10px 16px 12px; gap: 2px; } .sess .glyph { line-height: 1.08; }
 .sess .field label { margin-bottom: 4px; }  .sess .hint { min-height: 18px; margin-top: 4px; }
   .sess #fbbox:empty { display: none; }
@@ -268,7 +271,7 @@ select.lv-unknown { color: var(--bad); font-weight: 600; }
 .btot { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 2px; } .btot span { font-size: 15px; font-weight: 700; padding: 3px 10px; border-radius: 8px; }
 .bt-up { background: var(--good); color: #0B1A08; } .bt-dn { background: var(--bad); color: #FFFFFF; }   /* weekly totals use the right / wrong colours */ .bt-st { background: #2D2C29; color: #CFCBC2; }
 .bstage > summary { list-style: none; cursor: pointer; font-size: 14px; color: var(--muted); padding: 4px 0; display: inline-block; } .bstage > summary::-webkit-details-marker { display: none; }
-.bstage > summary::after { content: " ▸"; } .bstage[open] > summary::after { content: " ▾"; }
+
 .bsr { display: flex; gap: 8px; font-size: 15px; padding: 1px 0; } .bsc { min-width: 64px; color: var(--muted); }
 .bsn.st-discovered { color: #4F72A8; } .bsn.st-studying { color: #C4A235; } .bsn.st-learned { color: #6A9356; } .bsn.st-mastered { color: #9A84C4; }
    
@@ -324,7 +327,7 @@ button.li .mn { min-width: 0; overflow-wrap: anywhere; }
 .tabs2 button.bd { font-weight: 700; } .tabs2 button.bd-ns { background: var(--ns-bg); color: var(--ns-fg); } .tabs2 button.bd-discovered { background: #4F72A8; color: #F4F8FF; } .tabs2 button.bd-studying { background: #C4A235; color: #241C00; } .tabs2 button.bd-learned { background: #6A9356; color: #0B1A08; } .tabs2 button.bd-mastered { background: #9A84C4; color: #1A0F33; } .tabs2 button.bd[aria-selected="true"] { outline-offset: 2px; }
 .pr .tile.sel .s::before { content: none; } .pr .tile.sel .c::after { content: " ✓"; font-family: var(--f-ui); font-size: 16px; }
 .pr ruby rt { font-size: .5em; font-family: var(--f-ui); font-weight: 500; }
-.aqdet > summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: var(--cream); }
+.aqdet > summary { cursor: pointer; font-weight: 700; padding: 8px 0; color: var(--ink); }   /* "Details" labels: white like the other fold-outs; the ▶ stays cream */
 .aqdet > p { margin: 0 0 8px; }
 .aqdet .tiles { max-height: 45vh; overflow: auto; } .aqdet .tile.ptile { cursor: default; padding-top: 24px; }
 /* One size for the main Japanese sentence on every page, and one furigana size (!important beats the inline sizes) */
@@ -546,8 +549,6 @@ button.vt:focus-visible { outline: 2px solid #FFF; outline-offset: 2px; }
 .knowfold label { color: var(--muted); }
 .vfold > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; }
 .vfold > summary::-webkit-details-marker { display: none; }
-.vfold > summary::before { content: "▸"; font-size: 26px; line-height: 1; color: var(--muted); transition: transform .15s; }
-.vfold[open] > summary::before { transform: rotate(90deg); }
 .vfold > summary .vsub { margin: 6px 0; } .vfb { gap: 16px; margin-top: 10px; }
 .jcount { margin: 6px 0 0; } .jmiss > summary { cursor: pointer; } .jws { display: flex; flex-wrap: wrap; gap: 6px; }
 .jw { display: inline-flex; flex-direction: column; align-items: center; padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; min-width: 64px; }
@@ -574,16 +575,19 @@ button.vt:focus-visible { outline: 2px solid #FFF; outline-offset: 2px; }
  .glist .gsrow:first-child { border-top: 0; padding-top: 0; }
 .gsavebtn.on { color: var(--cream); border-color: var(--sage); cursor: default; }
 .gsel .gw { outline: 2px dashed var(--cream); outline-offset: 3px; border-radius: 4px; }
-.gdrawer { margin-top: 14px; border: 1px solid var(--olive); border-radius: 10px; padding: 10px 12px; background: #11110A; }
-.gdhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .gdhead .gw { font-size: 22px; } .gdx { margin-left: auto; padding: 4px 10px; min-height: 0; }
+.gdrawer { margin-top: 14px; border: 1px solid var(--olive); border-radius: 10px; padding: 10px 12px; background: #11110A; position: relative; }
+.gdhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; } .gdhead .gw { font-size: 22px; } .gdhead { padding-right: 52px; min-height: 34px; } .gdx { position: absolute; top: 8px; right: 10px; padding: 4px 10px; min-height: 0; }   /* the ✕ always sits at the top right, beside the title */
 .gdrawer p { margin: 6px 0 0; } 
-.gopts { display: flex; align-items: center; gap: 18px; margin-top: 14px; padding-top: 10px; border-top: 1px solid var(--soft); }
+.gopts { display: flex; flex-wrap: nowrap; align-items: center; gap: 14px; margin: 8px 0 16px; padding-bottom: 10px; border-bottom: 1px solid var(--soft); }   /* Grammar, Vocab, Labels and Save on one line under the heading */
 .gopts .gtog { background: none; border: 0; padding: 4px 0; font: inherit; font-size: 15px; color: var(--ink); cursor: pointer; }
-.gopts .gsavebtn { margin-left: auto; }
+.gopts .gsavebtn { margin-left: auto; white-space: nowrap; flex: none; min-height: 0; padding-top: 5px; padding-bottom: 5px; } .gopts .gtog { white-space: nowrap; }
 .glit { margin-top: 14px; } .gnat { margin-top: 4px; font-size: 15px; } .gnat .small { margin-right: 4px; }
 .gtog { display: inline-flex; align-items: center; gap: 8px; } .gtog i { width: 30px; height: 18px; border-radius: 9px; background: var(--soft); position: relative; flex: none; }
 .gtog i::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--muted); transition: left .15s; }
 .gtog[aria-pressed="true"] i { background: var(--sage); } .gtog[aria-pressed="true"] i::after { left: 14px; background: var(--cream); }
+@media (max-width: 480px) { .gr .gopts { gap: 4px 7px; } .gr .gopts .gtog { font-size: 13px; gap: 5px; } .gr .gopts .gtog i { width: 26px; height: 16px; } .gr .gopts .gtog i::after { width: 12px; height: 12px; } .gr .gopts .gtog[aria-pressed="true"] i::after { left: 12px; } .gr .gopts .gsavebtn { padding: 4px 8px; font-size: 13px; } }
+@media (max-width: 374px) { .gr .gopts .gsvt { display: none; } }
+@media (max-width: 339px) { .gr .gopts { flex-wrap: wrap; } }   /* very narrow phones: Save becomes just the star */
  
 .gtext { width: 100%; box-sizing: border-box; font: inherit; font-size: 20px; line-height: 1.5; padding: 10px 12px; margin-top: 8px; resize: vertical; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); color: var(--ink); }
 .gctl { align-items: center; gap: 10px; margin-top: 10px; flex-wrap: wrap; } .gctl .btn.primary:last-child { margin-left: auto; } .gsp { flex: 1 1 auto; }
@@ -623,7 +627,7 @@ span.gseg { cursor: default; }
 .gaddf .gagrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px 12px; margin-top: 8px; } .gaddf .field label { font-size: 13px; color: var(--muted); }
 .gaddf .field input, .gaddf .field select { width: 100%; box-sizing: border-box; font-size: 16px; padding: 8px 10px; }
 .gaseg { margin-top: 12px; align-self: stretch; display: flex; } .gaseg button { flex: 1 1 0; padding: 8px 6px; font-size: 14px; }
-.gaex { display: block; margin-top: 12px; font-size: 14px; line-height: 1.7; } .gaex input { margin-right: 6px; }
+.gaex { display: block; margin-top: 12px; font-size: 14px; line-height: 1.7; } .gaex > span[lang] { display: block; margin-top: 6px; line-height: 2.3; }   /* the sentence on its own lines, with room for its furigana */ .gaex input { margin-right: 6px; }
 .exx { background: none; border: 0; color: var(--muted); cursor: pointer; font-size: 13px; padding: 2px 6px; margin-left: auto; } .exx:hover { color: var(--cream); }
 .exmine { border-left: 3px solid var(--sage); padding-left: 8px; } .exsrc { color: var(--sage); font-size: 12px; } .exsrc2 { font-size: 12px; color: var(--muted); }
 .linkbtn { background: none; border: 0; padding: 4px 0; color: var(--cream); text-decoration: underline; cursor: pointer; font: inherit; }
@@ -798,7 +802,7 @@ a.tdi { text-decoration: none; }   u.mct { text-decoration-color: var(--muted); 
 
 /* ===== Tab menus ===== */
 .mainnav .navall { display: flex; align-items: center; justify-content: center; padding: 8px 14px; }
-.mainnav .navall.on svg { transform: rotate(180deg); }
+.mainnav .navall.on .navtri, .mainnav .navall[aria-expanded="true"] .navtri { transform: rotate(90deg); } .mainnav .navall .navtri { color: inherit !important; font-size: 13px !important; margin: 0; }
 /* Desktop: the same sub nav bars as on phones, attached right under the main nav bar; the page heading sits below them */
 @media (min-width: 651px) {
   body.desksub .mainnav, body.deskpopbar .mainnav { border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
@@ -872,7 +876,7 @@ body .btn.ghost.back { min-height: 36px; padding: 6px 12px; font-size: 16px; lin
 .rvstb.on { background: none !important; color: var(--ink) !important; border-color: var(--line) !important; box-shadow: var(--sel-ring) !important; }
 .seg:not(.dbmode):not(.minesub) button.on { background: transparent !important; color: #FFF !important; box-shadow: var(--sel-ring) !important; }
 .tabs2:not(.dbtabs):not(.lvtabs) button:not(.bd)[aria-selected="true"] { background: transparent !important; color: #FFF !important; border-color: var(--olive) !important; box-shadow: var(--sel-ring) !important; }
-.gchip.gsel2 { outline: 0 !important; box-shadow: var(--sel-ring) !important; }
+.gchip.gsel2, .gcards .tile.gsel2 { outline: 0 !important; box-shadow: var(--sel-ring) !important; }
 .cwc.cur { border-color: var(--sage) !important; background: #111 !important; box-shadow: var(--sel-ring) !important; }
 /* stage bars */
 /* nav bars: the selected button is a light tint of its bar, with a thin white outline */
@@ -885,14 +889,10 @@ body .btn.ghost.back { min-height: 36px; padding: 6px 12px; font-size: 16px; lin
 .seg.minesub.deskbar { border-top-color: #000 !important; }
 .seg.minesub button:not(.on), .seg.minesub.deskbar button:not(.on) { color: #FFF !important; }
 .navpop.subpop.minebar .npi:not(.on), .navpop.desk.subpop.minebar .npi:not(.on) { background: var(--brown) !important; color: #FFF !important; }
-/* Show/hide: one flipping arrow (⌄, turns over when open) for every fold-out and toggle */
 details > summary { list-style: none; cursor: pointer; }
 details > summary::-webkit-details-marker { display: none; }
-details > summary::before { content: none !important; }
-details > summary::after { content: "⌄" !important; display: inline-block; color: var(--cream); font-size: 22px; line-height: 1; margin-left: 8px; vertical-align: middle; flex: none; transform: none; transition: transform .15s; }
-details[open] > summary::after { transform: rotate(180deg) !important; }
-.fl { display: inline-block; color: var(--cream) !important; font-size: 22px; line-height: 1; vertical-align: middle; transition: transform .15s; } .fl.up { transform: rotate(180deg); }
-.dettog { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: var(--cream); cursor: pointer; justify-self: end; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+.fl { display: inline-block; color: var(--cream) !important; line-height: 1; vertical-align: middle; transition: transform .15s; }
+.dettog { background: none; border: 0; padding: 4px 0; font: inherit; font-weight: 700; color: var(--ink); cursor: pointer; justify-self: end; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
 @media (prefers-reduced-motion: reduce) { details > summary::after, .fl { transition: none; } }
 /* Tappable rows: one look, like the Today rows: 1.5px olive border, 12px corners, sage on hover, › on the right when the row opens something */
 .tdi, .libres, .actbtn, .actbtn:nth-of-type(n), button.li, .rvrow, .cwl, .crow { border: 1.5px solid var(--olive) !important; border-radius: 12px !important; background: none; }
@@ -991,12 +991,19 @@ input[type="checkbox"]:not(.todock):focus-visible { outline: 3px solid var(--ink
 .sfil { gap: 8px; justify-content: center; }
 .uctiles { margin: 6px 0 8px; } .ucbtn { background: none; border: 0; padding: 0; cursor: pointer; display: block; text-align: inherit; min-width: 0; }
 .ucbtn .ucard { width: 100%; cursor: pointer; } .ucbtn:focus-visible { outline: 2px solid #FFF; outline-offset: 2px; border-radius: 10px; }
+/* Show/hide: a small cream triangle on the left, ▶ closed and ▼ open (replaces the flipping ⌄) */
+details > summary::after { content: none !important; }
+details > summary::before { content: "▶" !important; display: inline-block; color: var(--cream); font-size: 11px; line-height: 1; margin-right: 8px; vertical-align: middle; flex: none; transform: none; transition: transform .15s; }
+details[open] > summary::before { transform: rotate(90deg); }
+.fl { font-size: 11px !important; margin-right: 6px; transform: none; } .fl.up { transform: rotate(90deg); }
+.chead .carr { order: -1; padding-left: 10px; }
+.vernum { text-align: center; margin: 8px 0 0; } .vtag { font-size: 14px; font-weight: 500; color: var(--muted); margin-left: 8px; letter-spacing: 0; }
 </style>
 
 <div class="wrap">
-  <nav class="mainnav" id="mainnav" aria-label="Main"><button data-nav="today" aria-selected="true"><i aria-hidden="true">今</i><span>Today</span></button><button data-nav="input" aria-selected="false"><i aria-hidden="true">入</i><span>Input</span></button><button data-nav="practice" aria-selected="false"><i aria-hidden="true">練</i><span>Practice</span></button><button data-nav="flash" aria-selected="false"><i aria-hidden="true">字</i><span>Kanji</span></button><button data-nav="mining" aria-selected="false"><i aria-hidden="true">例</i><span>Sentences</span></button><button data-nav="trk" aria-selected="false"><i aria-hidden="true">本</i><span>Library</span></button><button type="button" class="navall" id="navall" aria-expanded="false" aria-controls="navall-panel" aria-label="Show every tab's pages" title="Show every tab's pages"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></nav>
+  <nav class="mainnav" id="mainnav" aria-label="Main"><button data-nav="today" aria-selected="true"><i aria-hidden="true">今</i><span>Today</span></button><button data-nav="input" aria-selected="false"><i aria-hidden="true">入</i><span>Input</span></button><button data-nav="practice" aria-selected="false"><i aria-hidden="true">練</i><span>Practice</span></button><button data-nav="flash" aria-selected="false"><i aria-hidden="true">字</i><span>Kanji</span></button><button data-nav="mining" aria-selected="false"><i aria-hidden="true">例</i><span>Sentences</span></button><button data-nav="trk" aria-selected="false"><i aria-hidden="true">本</i><span>Library</span></button><button type="button" class="navall" id="navall" aria-expanded="false" aria-controls="navall-panel" aria-label="Show every tab's pages" title="Show every tab's pages"><span class="fl navtri" aria-hidden="true">▶</span></button></nav>
   <div class="navall-panel" id="navall-panel" hidden></div>
-  <div class="impexp" id="impexp"><button type="button" class="ie-title" id="ie-toggle" aria-expanded="false" aria-controls="ie-row">Browser Extension Data <span class="ie-arr" aria-hidden="true">▸</span></button><div class="ie-row" id="ie-row"><button class="btn ghost" id="btn-export" title="Save your words, kanji and flashcard stages as a file for the browser extension">Export</button><button class="btn ghost" id="btn-import" title="Read the file the browser extension saved: new words and stage changes">Import</button><input type="file" id="trk-file" accept=".json,application/json" hidden></div></div>
+  <div class="impexp" id="impexp"><button type="button" class="ie-title" id="ie-toggle" aria-expanded="false" aria-controls="ie-row">Browser Extension Data <span class="ie-arr" aria-hidden="true">▶</span></button><div class="ie-row" id="ie-row"><button class="btn ghost" id="btn-export" title="Save your words, kanji and flashcard stages as a file for the browser extension">Export</button><button class="btn ghost" id="btn-import" title="Read the file the browser extension saved: new words and stage changes">Import</button><input type="file" id="trk-file" accept=".json,application/json" hidden></div></div>
   <p class="small" id="trkinfo" role="status" hidden></p>
   <main id="app"></main>
   <div class="savebar" id="savebar"><span class="chip" id="save" data-s="loading">Loading progress…</span></div>
@@ -1499,7 +1506,7 @@ function startLessons() {
 function renderLesson() {
   view = "lesson";
   const it = byId[lessonQ[lessonIdx]], last = lessonIdx === lessonQ.length - 1;
-  app.innerHTML = `<div class="col sess">
+  app.innerHTML = `<div class="col sess qsess">
     <div class="bar-top lb cnt"><span class="small">Lesson ${lessonIdx + 1}/${lessonQ.length}</span><button class="btn ghost sm back" data-act="home">‹ Back</button></div>
     <div class="prog"><i style="width:${Math.round(lessonIdx / lessonQ.length * 100)}%"></i></div>
     <div class="face" data-type="${it.type}"><span class="tag">${TYPE_NAME[it.type]}</span>${glyphHtml(it)}${spkBtn()}</div>
@@ -1549,7 +1556,7 @@ function renderQuestion() {
   const q = S.queue[0], ci = cardIndex[q.cid], it = ci.item, fields = fieldsFor(it, ci.ask);
   S.phase = "ask"; S.last = null;
   const word = S.mode === "lesson" ? "Lesson quiz" : S.mode === "practice" ? "Warm-up" : "Review";
-  app.innerHTML = `<div class="col sess">
+  app.innerHTML = `<div class="col sess qsess">
     <div class="bar-top lb cnt"><span class="small">${word} · ${S.finished}/${S.total} done · ${S.queue.length} left</span><button class="btn ghost sm back" data-act="home">‹ Back</button></div>
     <div class="prog"><i style="width:${Math.round(S.finished / S.total * 100)}%"></i></div>
     <div class="face" data-type="${it.type}"${askAttr(q.cid)}><span class="tag">${TYPE_NAME[it.type]} · ${kindLabel(it, ci.ask)}</span>${S.mode === "lesson" || S.mode === "practice" ? "" : stageBadge(q.cid)}${glyphHtml(it)}${spokenFirst(it, ci.ask) ? spkBtn() : ""}</div>
@@ -1558,12 +1565,14 @@ function renderQuestion() {
         <input id="ans-${f.k}" type="text" lang="${f.lang}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i="${i}" enterkeyhint="${i < fields.length - 1 ? "next" : "done"}"></div>`).join("")}
       <p class="hint" id="hint" role="status" aria-live="polite"></p>
       <div class="row end" id="actions"><button class="btn primary" id="check" data-act="check">Check</button></div>
-      <div id="fbbox" style="margin-top:12px"></div>
+      <div id="fbbox" style="margin-top:8px"></div>
     </div></div>`;
   const inputs = [...app.querySelectorAll("input[type=text]")];
+  inputs.forEach(inp => inp.addEventListener("beforeinput", e => { if (inp.dataset.lock) e.preventDefault(); }));   // graded: the answer can't change
   inputs.forEach((inp, i) => inp.addEventListener("keydown", e => {
     if (e.key !== "Enter" || e.isComposing || e.keyCode === 229) return; // Enter that confirms an IME conversion must not submit
     e.preventDefault();
+    if (inp.dataset.lock) { nextQuestion(); return; }
     if (i < inputs.length - 1) inputs[i + 1].focus(); else submitAnswer();
   }));
   inputs[0].focus({ preventScroll: true });
@@ -1582,15 +1591,17 @@ function submitAnswer() {
     if (r.romaji) { hint.textContent = "This box wants hiragana. Switch to your Japanese keyboard and try again."; return; }
     res.push({ k: f.k, ok: !!r.ok, typo: !!r.typo, text: inp.value.trim() });
   }
-  hint.textContent = "";
+  hint.textContent = ""; hint.hidden = true;   // graded: the empty hint line would only add space above the result
   const ok = res.every(r => r.ok);
   S.phase = "fb"; S.attempts++; if (ok) S.right++; S.last = { ok, res };
-  res.forEach(r => { const inp = document.getElementById("ans-" + r.k); inp.disabled = true; inp.classList.add(r.ok ? "ok" : "no"); });
+  // Phones: the answer boxes stay focused (keyboard stays up) but can't be changed; Enter goes to the next card. Elsewhere they're locked and Next takes focus.
+  const keepKb = window.matchMedia("(max-width: 650px)").matches && document.activeElement && document.activeElement.matches && document.activeElement.matches(".card.field input[type=text]");
+  res.forEach(r => { const inp = document.getElementById("ans-" + r.k); if (keepKb) { inp.dataset.lock = "1"; inp.setAttribute("aria-readonly", "true"); } else inp.disabled = true; inp.classList.add(r.ok ? "ok" : "no"); });
   document.getElementById("actions").hidden = true;
   const marks = fields.length > 1 ? `<div class="marks">${res.map(r => `<span class="${r.ok ? "y" : "n"}">${r.ok ? "✓" : "✗"} ${r.k === "m" ? (isKana(it) ? "Romaji" : it.type === "radical" ? "Name" : "Meaning") : (it.type === "katakana" ? "Hiragana" : pronLike(it) ? "Pronounced like" : "Reading")}${r.typo ? " (small typo accepted)" : ""}</span>`).join("")}</div>` : (res[0].typo ? `<div class="small">Small typo accepted.</div>` : "");
   document.getElementById("fbbox").innerHTML = `<div class="fb ${ok ? "" : "bad"}"><strong>${ok ? "Correct" : "Not quite"}</strong>${marks}${lessonBody(it, true)}</div>
-    <div class="row end" style="margin-top:12px"><button class="btn ghost" data-act="edit-card">Edit card</button>${ok ? "" : `<button class="btn ghost" data-act="typo">It was a typo, ask again</button>`}<button class="btn primary" id="nextq" data-act="next">Next</button></div>`;
-  document.getElementById("nextq").focus();
+    <div class="row end" style="margin-top:12px"><button class="btn ghost" data-act="edit-card" aria-label="Edit card" title="Edit this card">Edit</button>${ok ? "" : `<button class="btn ghost" data-act="typo" title="It was a typo: ask this card again, no penalty" aria-label="It was a typo, ask again">Typo</button>`}<button class="btn primary" id="nextq" data-act="next">Next</button></div>`;
+  if (!keepKb) document.getElementById("nextq").focus();
   if (!spokenFirst(it, ci.ask)) { showSpk(); if (kListen) kPlay(it); }
 }
 function typoRetry() {
@@ -1741,7 +1752,7 @@ function renderBrowseList() {
   // Sort chips, the same as the Vocabulary and Kanji Lists: tap to sort, tap again to flip the direction
   const so = browse.sort || { k: "level", dir: 1 }, order = new Map(DECK.map((i, n) => [i.id, n]));
   const sr = document.getElementById("bsortrow");
-  if (sr) sr.innerHTML = `<span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so.k === k ? "on" : ""}" data-act="b-sort" data-k="${k}">${k === "status" ? "Status" : "Level"}${so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}`;
+  if (sr) sr.innerHTML = `<span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so.k === k ? "on" : ""}" data-act="b-sort" data-k="${k}">${k === "status" ? "Stage" : "Level"}${so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}`;
   const sorted = rows.slice().sort((a, b) => ((so.k === "status" ? stageOf(a) - stageOf(b) : a.level - b.level) * so.dir) || (so.k === "status" ? a.level - b.level : 0) || (order.get(a.id) - order.get(b.id)));
   document.getElementById("blist").innerHTML = rows.length ? sorted.map(li).join("") : `<p class="small">No cards match.</p>`;
 }
@@ -1887,7 +1898,7 @@ async function doTrackerSync(items) {
 }
 function trkAfterSnapshot() { if (!trkSynced && trkLoaded.vocab && trkLoaded.kanji && trkCfgLoaded && loaded) { trkSynced = true; trackerSync(); } }
 // ---- Vocab Practice: matching (new words) ----
-const PR_TYPES = [["def", "Definitions", "Tap a card, then its meaning: English for cards up to Discovering 1, simple Japanese from Discovering 2."], ["syn", "Similar words", "Tap a card, then a word or pattern that means about the same. Lower stages show its English too."], ["ant", "Opposites", "Tap a word, then its opposite. Vocab cards only."]];
+const PR_TYPES = [["en", "English meanings", "Tap a card, then its English meaning."], ["def", "Japanese definitions", "Tap a card, then its definition in simple Japanese."], ["syn", "Similar words", "Tap a card, then a word or pattern that means about the same."], ["ant", "Opposites", "Tap a word, then its opposite. Vocab cards only."]];
 const MATCH_MAX_STAGE = 3, MATCH_SIZE = 6, KNOWN_KANJI_FROM = 5;   // matching can lift a word to Discovering 3, at most once a day
 let pr = { gpick: new Set(), cf: { type: "all", n: "all", stage: "all", sort: "stage" }, aqMode: "easy", cz: null, czres: null, tr: null, trres: null, act: null, level: "discovered", kind: "story", read: null, rres: null, type: "def", scope: "new", source: "suggested", band: "discovered", pick: new Set(), seen: new Set(), skipped: 0, phase: "home", busy: false, note: "", round: null, result: null };
 // Weekly limit: net stage gain in the last 7 days (rolling), from activities and flashcards. Manual changes are exempt. Drops free up room.
@@ -1899,6 +1910,9 @@ function capInfo(r, now = Date.now()) {
   return { used, left: Math.max(0, WEEK_CAP - used), capped: used >= WEEK_CAP, until };
 }
 const prCapped = r => capInfo(r).capped;
+// Max It: two separate level-ups in the last 7 days (net +2), so one more level fits under the weekly limit. One move that jumped two stages counts once.
+const weekUps = (r, now = Date.now()) => (Array.isArray(r.moves) ? r.moves : []).filter(m => m && !FREE_SRC.has(m.s) && m.t > now - WEEK && m.to > m.f).length;
+const isMaxIt = (r, now = Date.now()) => { const c = capInfo(r, now); return c.used === 2 && c.left === 1 && weekUps(r, now) >= 2; };
 // ---- Practice: one set of rules for every activity (the Activities table). min/max: the stages a card can move up from/to; floor: lowest stage it can move down to (null: never down)
 const ACT_RULE = { hunt: { min: 0, max: 4, floor: null, day: "ihDay" }, shadow: { min: 0, max: 3, floor: null, day: "shadowDay" }, match: { min: 0, max: 3, floor: null, day: "matchDay" }, mc: { min: 0, max: 4, floor: 2, day: "mcDay" },
   cross: { min: 2, max: 4, floor: 2, day: "crossDay" }, translate: { min: 3, max: 6, floor: 3, day: "trDay" }, conj: { min: 2, max: 5, floor: 2, day: "conjDay" }, read: { min: 3, max: 6, floor: 3, day: "readDay" },
@@ -1961,7 +1975,7 @@ function hsScanPrompt(keys, text) {   // the scan part of a grading prompt: voca
   if (!all.length) return { keys: [], txt: "" };
   return { keys: all, txt: `
 
-Bonus check (only if the target is used correctly): the learner is also studying these words and grammar points. Look through the answer for each one, in any form or conjugation:
+Bonus check (always, whether or not the target is used correctly): the learner is also studying these words and grammar points. Look through the answer for each one, in any form or conjugation:
 ${all.map(k => { const it = keyIt(k), r = itRow(it); return it.k === "v" ? `- ${k}: word ${rowSurface(r)} (${rowReading(r)})${r.meaning ? ", meaning: " + r.meaning : ""}` : `- ${k}: grammar point ${grById[it.id].p}, meaning: ${grById[it.id].m}`; }).join("\n")}
 For every one from this list that appears in the answer, judge whether it is used correctly (the right meaning, formed and attached correctly). List ONLY the ones that actually appear; leave out the rest.` };
 }
@@ -2049,21 +2063,18 @@ function dictAnt(r) {
   return (ANT[k] || []).map(([t, rd]) => ({ t, r: rd, src: "dictionary" }));
 }
 
-// Matching with Vocab and Grammar cards. Meanings: English at Not started and Discovering 1, simple Japanese at Discovering 2.
+// Matching with Vocab and Grammar cards. Kinds: Japanese definition, similar words, opposites (all in Japanese) and English meaning, the same at every stage.
 // Similar words: the similar word, with its English underneath at the lower stages. Opposites: vocab only, English at the lower stages.
 const gPlain = id => grById[id].p.replace(/\s*[(（][^)）]*[)）]\s*/g, "").trim();
 const shortEn = t => { const x = String(t || "").split(/[;；]/)[0].trim(); return x.length > 48 ? x.slice(0, 47).trim() + "…" : x; };
 function mPartners(c, type) {
-  const lo = c.stage <= 1, pu = c.r.pairs || {}, bad = new Set(pu.bad || []), ok = x => x && x.t && x.t !== c.word && !bad.has(x.t);
-  if (type === "def") {
-    if (lo) { const en = c.k === "g" ? grById[c.id].m : c.r.meaning; return en ? [{ en: shortEn(en), src: "list" }] : []; }
-    return pu.def && plainText(pu.def) && !bad.has(plainText(pu.def)) ? [{ def: pu.def, src: "Claude" }] : [];
-  }
-  if (type === "syn") return (pu.syn || []).filter(ok).map(x => ({ ...x, showE: lo && !!x.e, src: "Claude" }));
+  const pu = c.r.pairs || {}, bad = new Set(pu.bad || []), ok = x => x && x.t && x.t !== c.word && !bad.has(x.t);
+  if (type === "en") { const en = shortEn((c.k === "g" ? grById[c.id].m : c.r.meaning) || ""); return en && !bad.has(en) ? [{ en, src: "list" }] : []; }   // every card: its English meaning from your list
+  if (type === "def") return pu.def && plainText(pu.def) && !bad.has(plainText(pu.def)) ? [{ def: pu.def, src: "Claude" }] : [];   // every card: a simple Japanese definition
+  if (type === "syn") return (pu.syn || []).filter(ok).map(x => ({ ...x, src: "Claude" }));   // similar words and opposites: always in Japanese, at every stage
   if (c.k === "g") return [];
-  const d = dictAnt(c.r).filter(ok), seen = new Set(d.map(x => x.t)), all = d.concat((pu.ant || []).filter(ok).filter(x => !seen.has(x.t)).map(x => ({ ...x, src: "Claude" })));
-  if (!lo) return all;
-  return all.map(x => { const e = x.e || ((pu.ant || []).find(y => y.t === x.t) || {}).e; return e ? { en: e, t: x.t, src: x.src } : null; }).filter(Boolean);
+  const d = dictAnt(c.r).filter(ok), seen = new Set(d.map(x => x.t));
+  return d.concat((pu.ant || []).filter(ok).filter(x => !seen.has(x.t)).map(x => ({ ...x, src: "Claude" })));
 }
 async function ensureGPairs(cards) {   // grammar cards: a simple Japanese explanation and similar patterns, written by Claude once and saved
   const need = cards.filter(c => !c.r.pairs); if (!need.length) return true;
@@ -2140,11 +2151,16 @@ async function startMatch() {
     await ensurePairs(pool.filter(c => c.k === "v").map(c => c.r));
     if (pool.some(c => c.k === "g")) await ensureGPairs(pool.filter(c => c.k === "g"));
     pool.forEach(c => { if (c.k === "v") c.r = tracker.vocab.find(x => x.id === c.id) || c.r; else c.r = grData.points[c.id] || c.r; });
-    const combos = shuffle([["def", "syn"], ["def", "ant"], ["syn", "ant"]]).map(k => { const kinds = shuffle(k.slice()); return { kinds, got: mBuild(pool, kinds) }; });
-    const best = Math.max(...combos.map(x => x.got.length)), min = pr.ng ? 2 : ACT_MIN.match;
-    if (best < min) pr.note = pr.note || `Only ${best} of your cards have pairs of two different kinds, and a round needs ${min}. Opposites take vocab cards only. Try other cards or add more.`;
+    // Kinds in priority order: Japanese definition, similar words, opposites, English meaning. The first two different kinds
+    // that enough cards share are used; otherwise two rounds of the first kind enough cards have (a card's second similar word or opposite in round 2)
+    const min = pr.ng ? 2 : ACT_MIN.match;
+    const KINDS = ["def", "syn", "ant", "en"], pairs2 = KINDS.flatMap((a, i) => KINDS.slice(i + 1).map(b => [a, b]));
+    let combos = pairs2.map(kinds => ({ kinds, got: mBuild(pool, kinds) }));
+    if (!combos.some(x => x.got.length >= min)) combos = KINDS.map(k => ({ kinds: [k, k], got: mBuild(pool, [k, k]) }));
+    const best = Math.max(...combos.map(x => x.got.length));
+    if (best < min) pr.note = pr.note || `Only ${best} of your cards have a pair to match, and a round needs ${min}. Opposites take vocab cards only. Try other cards or add more.`;
     else {
-      const ch = combos.find(x => x.got.length === best), mk = j => ch.got.map(({ c, ps }) => ({ k: c.k, id: c.id, word: c.word, partner: ps[j], misses: 0, matched: false, kind: ch.kinds[j], rn: j + 1 }));
+      const ch = combos.find(x => x.got.length >= min), mk = j => ch.got.map(({ c, ps }) => ({ k: c.k, id: c.id, word: c.word, partner: ps[j], misses: 0, matched: false, kind: ch.kinds[j], rn: j + 1 }));
       pr.skipped = pool.length - pool.filter(c => ch.kinds.every(k => mPartners(c, k).length)).length;
       const items = mk(0);
       pr.round = { type: ch.kinds[0], n: 1, items, order: shuffle(items.map((_, i) => i)), sel: null, wrong: null, left: 0, next: { type: ch.kinds[1], items: mk(1) } }; pr.phase = "round";
@@ -2156,7 +2172,7 @@ function mBuild(cards, kinds) {   // cards with a pair of every kind given, and 
   const out = [], L = new Set(), R = kinds.map(() => new Set());
   for (const c of cards) {
     if (out.length >= MATCH_SIZE) break;
-    const ps = kinds.map(k => mPartners(c, k)[0]); if (ps.some(p => !p)) continue;
+    const ps = kinds.map((k, j) => { const all = mPartners(c, k); return (kinds[0] === kinds[1] && all[j]) || all[0]; }); if (ps.some(p => !p)) continue;   // same kind twice: its second pair in round 2 if it has one
     const keys = ps.map(o => o.en || (o.def ? plainText(o.def) : o.t));
     if (L.has(c.word) || keys.some((k, j) => R[j].has(k) || L.has(k) || R[j].has(c.word))) continue;
     L.add(c.word); keys.forEach((k, j) => R[j].add(k)); out.push({ c, ps });
@@ -2695,7 +2711,8 @@ let trDict = null, trDictOff = { ja: false, en: false }, trMicOn = false;
 if (window.claude && window.claude.use) { try { window.claude.use("dictation").then(d => {
   if (!d) return; trDict = d;
   d.onPartial(e => { if (grShad && document.getElementById("gs-in")) { const el = document.getElementById("gs-part"); if (el) el.textContent = (e && e.text) || ""; return; } const el = document.getElementById(crSt() ? "cr-part" : "tr-part"); if (el) el.textContent = (e && e.text) || ""; });
-  d.onFinal(e => { if (grShad && document.getElementById("gs-in")) { const el = document.getElementById("gs-in"), part = document.getElementById("gs-part"); if (part) part.textContent = ""; const t = ((e && e.text) || "").trim(); if (el) el.value = (el.value + t).trim(); grShad.heard = el ? el.value : grShad.heard + t; return; } const cr = crSt(), el = document.getElementById(cr ? "cr-say" : "tr-in"), part = document.getElementById(cr ? "cr-part" : "tr-part"); if (part) part.textContent = ""; if (!el || el.disabled) return; let t = (e && e.text) || ""; if (!el.value) t = t.replace(/^\s+/, ""); el.value += t; if (cr) { cr.say = el.value; cr.src = "say"; const h = document.getElementById("cr-heard"); if (h) h.textContent = el.value; } });
+  d.onFinal(e => { if (grShad && document.getElementById("gs-in")) { const el = document.getElementById("gs-in"), part = document.getElementById("gs-part"); if (part) part.textContent = ""; const t = ((e && e.text) || "").trim(); if (el) el.value = (el.value + t).trim(); grShad.heard = el ? el.value : grShad.heard + t; return; } const cr = crSt(), el = document.getElementById(cr ? "cr-type" : "tr-in"), part = document.getElementById(cr ? "cr-part" : "tr-part"); if (part) part.textContent = ""; if (!el || el.disabled) return; let t = (e && e.text) || ""; if (!el.value) t = t.replace(/^\s+/, ""); el.value += t;
+    if (cr) { const sa = document.getElementById("cr-say"); if (sa) sa.value = el.value; cr.say = el.value; cr.typ = el.value; cr.src = "say"; } });   // spoken words go straight into the answer box, where they can be edited
   d.onState(e => { trMicOn = !!e && e.state !== "idle"; trMicSync();
     if (grShad && document.getElementById("gs-in")) { const b = document.querySelector('[data-act="gr-smic"]'); if (b) { b.innerHTML = crMicIcon(trMicOn); b.setAttribute("aria-pressed", String(trMicOn)); } if (!trMicOn && grShad.heard) grSCheck(); } });
   if (view === "practice" && (pr.phase === "tr" || pr.phase === "cr" || pr.phase === "aq" || pr.phase === "ih" || pr.phase === "sh")) renderPractice();
@@ -2910,7 +2927,7 @@ const AQS = () => view === "grammar" ? gr.aq : pr.aq, setAQ = v => { if (view ==
 const actBack = () => view === "grammar" ? "gr-actexit" : "pr-exit";
 const actEndRow = (extra = "") => view === "grammar" ? `<div class="endrow endfix">${extra}<button class="btn ghost" data-act="gr-actpick">Another round</button><button class="btn primary" data-act="gr-actexit">Finish</button></div>` : endRow(extra);
 // grammar points an activity can move today (same stage ranges and once-a-day rule as vocab)
-const grCanMove = (act, p) => { if (pr.ng) return true; const q = PR_RULES[act], n = grStage(p.id); return n >= q.min && n < q.max && p[q.day] !== todayStr(); };
+const grCanMove = (act, p) => { if (pr.ng) return true; return canUpToday(act, p, grStage(p.id)); };   // canUpToday: Practice, below
 const grActList = (act, mode) => Object.values(grData.points).filter(p => grById[p.id] && grCanMove(act, p) && true)
   .sort((a, b) => prCapped(a) - prCapped(b) || grStage(a.id) - grStage(b.id) || (a.added || 0) - (b.added || 0));
 // Bonus test (Vocab Answer Questions): grammar points that can move up if you happen to use them. On your Grammar list, Studying 3 to Learning 3, not moved by Answer Questions today, within the weekly limit
@@ -2920,7 +2937,7 @@ let crDictOff = false;
 // Icon-only mic button (Input Hunting): a microphone, or a stop square while listening
 const crMicIcon = on => on ? `<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor"/></svg>` : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
 const crMicLabel = on => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="vertical-align:-3px;margin-right:6px"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>${on ? "Stop" : "Speak"}`;
-function crTrack(el) { const c = crSt(); if (!c || !el) return; if (el.id === "cr-say") { c.say = el.value; c.src = "say"; } else if (el.id === "cr-type") { c.typ = el.value; c.src = "typ"; } }
+function crTrack(el) { const c = crSt(); if (!c || !el) return; if (el.id === "cr-say") { c.say = el.value; c.src = "say"; } else if (el.id === "cr-type") { c.typ = el.value; c.src = "typ"; const sa = document.getElementById("cr-say"); if (sa && sa.value !== el.value) { sa.value = ""; c.say = ""; } } }   // an edited dictation counts as typed
 // A round is two sentences with one word. Each is graded on its own screen; the word moves when both are done.
 const crFresh = it => ({ it, scan: hsScanList(it), bflip: {}, pos: 0, sents: [], busy: false, say: "", typ: "", src: "", note: "", fb: null, flip: false, text: "", spoken: false, res: null });
 function startCreate() {
@@ -2934,7 +2951,9 @@ function startCreate() {
 function crMic() {   // runs straight from the tap, as dictation requires
   const c = crSt(); if (!trDict || !c || c.busy || c.fb) return;
   if (trDict.active()) { trDict.stop().catch(() => {}); return; }
-  const el = document.getElementById("cr-say"), h = document.getElementById("cr-heard"); if (el) el.value = ""; if (h) h.textContent = ""; c.say = ""; c.src = "say";
+  const el = document.getElementById("cr-say"), ty = document.getElementById("cr-type");
+  if (ty && el && el.value && ty.value === el.value) { ty.value = ""; c.typ = ""; }   // the box still holds only the last dictation: replace it
+  if (el) el.value = ""; c.say = ""; c.src = "say";
   trDict.start({ language: "ja" }).catch(e => {
     const k = e && e.code;
     if (k === "unavailable") { crDictOff = true; c.note = "Japanese dictation isn't available here. Type your sentence."; }
@@ -3016,7 +3035,7 @@ function crNext() {   // keep this sentence's grade and go on
 async function crFinish() {
   const c = CRS(); if (!c) return; const it = c.it, list = [];
   const x = await hsApply("create", it, c.sents.reduce((a, s) => a + (s.pass ? 1 : -1), 0), c.sents.map(s => s.pass ? "✓" : "✗").join(" ")); if (x) list.push(x);
-  const other = new Map(); c.sents.forEach(s => { if (!s.pass) return; (s.bonus || []).forEach(b => { const m = other.get(b.id) || []; m.push(b.ok); other.set(b.id, m); }); });
+  const other = new Map(); c.sents.forEach(s => (s.bonus || []).forEach(b => { const m = other.get(b.id) || []; m.push(b.ok); other.set(b.id, m); }));   // other cards count whether or not the target was right
   for (const [k, oks] of other) { const y = await hsApply("create", keyIt(k), oks.reduce((a, o) => a + (o ? 1 : -1), 0), oks.map(o => o ? "✓" : "✗").join(" ")); if (y) list.push(y); }
   logRound("create"); if (it.k === "v") { pr.seen.add(it.id); pr.pick.delete(it.id); }
   FB_OPEN = null; c.res = { list }; actRedraw();
@@ -3039,10 +3058,13 @@ function renderCreate(known) {
   }
   if (!fb) {
     app.innerHTML = `<div class="col pr">${head}
-      <div class="card col ihin"><p style="margin:0">${c.pos === 0 ? `Make up a sentence that uses <b lang="ja">${esc(w)}</b>${isG ? ` meaning “${esc(grById[it.id].m)}”` : ""}.` : `Now make a second, different sentence with <b lang="ja">${esc(w)}</b>.`} Say it with the mic, type it, or both. If you do both, the one you used last is checked.</p>
+      <div class="card col ihin">${(d => { const bc = (c.scan || []).map(k => uCard(keyIt(k))).filter(Boolean);   // the other cards Claude also checks, as in Answer Questions
+        const others = bc.length ? `<p class="small">Use other cards too if you like: Claude also checks ${bc.length} other ${bc.length === 1 ? "card" : "cards"} at Studying 3 to Learning 3. Each right use is +½ and each wrong use is −½, whether or not the target card is right.</p><div class="tiles">${bc.join("")}</div>` : "";
+        const fold = inner => `<details class="aqdet"${c.det ? " open" : ""} ontoggle="const a = CRS(); if (a) a.det = this.open"><summary>Details</summary>${inner}</details>`;
+        return navPhone() ? fold(`<p>${d}</p>${others}`) : `<p style="margin:0">${d}</p>${others ? fold(others) : ""}`; })(`${c.pos === 0 ? `Make up a sentence that uses <b lang="ja">${esc(w)}</b>${isG ? ` meaning “${esc(grById[it.id].m)}”` : ""}.` : `Now make a second, different sentence with <b lang="ja">${esc(w)}</b>.`} Say it with the mic or type it: what you say goes into the box, where you can fix it before checking.`)}
         <input type="hidden" id="cr-say" value="${esc(c.say)}">
         <p class="small" id="cr-part" style="margin:0;min-height:0"></p>
-        <p id="cr-heard" lang="ja" style="margin:0;font-size:19px;min-height:0">${esc(c.say)}</p>
+        <p id="cr-heard" lang="ja" hidden></p>
         <input class="txt" id="cr-type" aria-label="Type your sentence" type="text" lang="ja" value="${esc(c.typ)}" placeholder="Type in kana or romaji" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${dis}>
         ${c.note ? `<div class="notice" role="status">${esc(c.note)}</div>` : ""}
         <div class="ihact">${micOk ? `<button class="btn ghost micic" data-act="cr-mic" aria-label="${trMicOn ? "Stop speaking" : "Speak"}" title="Speak" aria-pressed="${trMicOn}" ${dis}>${crMicIcon(trMicOn)}</button>` : "<span></span>"}<div class="endrow"><span class="cnt">${c.pos + 1}/2 sentences</span><button class="btn primary" data-act="cr-check" ${dis}>${c.busy ? "Checking…" : "Check"}</button></div></div></div></div>`;
@@ -3060,7 +3082,7 @@ function renderCreate(known) {
       ${fb.tip ? `<p class="small" style="margin:0">${mark(fb.tip)}</p>` : ""}
       <p style="margin:0"><b>${now ? "Counted as correct." : "Counted as missed."}</b></p></div>
     ${fixedHtml}
-    ${(fb.bonus || []).length ? `<div class="card col"><b>Other cards you used</b><p class="small" style="margin:0">${crPassNow(c) ? "These count because the target card was right." : "These won't count: the target card has to be right first."}</p>${fb.bonus.map(x => { const now = x.ok !== !!(c.bflip || {})[x.id]; return `<div class="czfb ${now ? "ok" : "bad"}"><b>${now ? "✓" : "✗"} <span lang="ja">${esc(keyName(x.id))}</span></b><div class="small">${markupHtml(x.note || "", known)}</div></div>`; }).join("")}</div>` : ""}
+    ${(fb.bonus || []).length ? `<div class="card col"><b>Other cards you used</b><p class="small" style="margin:0">${crPassNow(c) ? "These count: +½ for each right use, −½ for each wrong one." : "These count even though the target card wasn't right: +½ for each right use, −½ for each wrong one."}</p>${fb.bonus.map(x => { const now = x.ok !== !!(c.bflip || {})[x.id]; return `<div class="czfb ${now ? "ok" : "bad"}"><b>${now ? "✓" : "✗"} <span lang="ja">${esc(keyName(x.id))}</span></b><div class="small">${markupHtml(x.note || "", known)}</div></div>`; }).join("")}</div>` : ""}
     <div class="endrow"><span class="cnt">${c.pos + 1}/2 sentences</span><button class="btn primary" data-act="cr-next">${c.pos === 0 ? "Next sentence" : "Finish"}</button></div></div>`;
   return true;
 }
@@ -3174,7 +3196,7 @@ async function aqFinish() {
   const c = AQS(); if (!c) return; const list = [], it = c.items[0];
   const tHalves = c.ans.reduce((a, an) => a + (an.passes[0] ? 1 : -1), 0);
   const x = await hsApply("answer", it, tHalves, c.ans.map(an => an.passes[0] ? "✓" : "✗").join(" ")); if (x) list.push(x);
-  const other = new Map(); c.ans.forEach(an => { if (!an.passes[0]) return; (an.bonus || []).forEach(b => { const m = other.get(b.id) || []; m.push(b.ok); other.set(b.id, m); }); });
+  const other = new Map(); c.ans.forEach(an => (an.bonus || []).forEach(b => { const m = other.get(b.id) || []; m.push(b.ok); other.set(b.id, m); }));   // other cards count whether or not the target was right
   for (const [k, oks] of other) { const y = await hsApply("answer", keyIt(k), oks.reduce((a, o) => a + (o ? 1 : -1), 0), oks.map(o => o ? "✓" : "✗").join(" ")); if (y) list.push(y); }
   if (it.k === "v") { pr.seen.add(it.id); pr.pick.delete(it.id); }
   logRound("answer"); FB_OPEN = null; c.res = list; actRedraw();
@@ -3200,14 +3222,16 @@ function renderAnswer(known) {
   if (c.fail) { app.innerHTML = `<div class="col pr">${head}<div class="card col"><div class="notice" role="status">${esc(c.fail)}</div><div class="endrow"><button class="btn primary" data-act="aq-retry">Try again</button></div></div></div>`; return true; }
   const q = c.qs[c.pos];
   const bonusCards = (c.bonus || []).map(k => uCard(keyIt(k))).filter(Boolean);
-  const bonusNote = !bonusCards.length ? "" : `<details class="aqdet"${c.det ? " open" : ""} ontoggle="const a = AQS(); if (a) a.det = this.open"><summary>Details</summary><p class="small">Use other cards too if you like: when the target card is right, Claude also checks ${bonusCards.length} other ${bonusCards.length === 1 ? "card" : "cards"} at Studying 3 to Learning 3, and each right use is +½.</p><div class="tiles">${bonusCards.join("")}</div></details>`;
-  const qCard = `<div class="card col"><span class="small">${two ? "Answer using both targets." : c.items[0].k === "g" ? `Answer using ${esc(nmOf(0))}, meaning “${esc(grById[c.items[0].id].m)}”.` : "Answer using the target word."}</span><p class="trs" lang="ja" style="font-size:19px;margin:0">${mark(q.jp)}</p>${trSayBtns({ pre: q.jp, ans: "", post: "" })}${fb && q.en ? `<p class="small" style="margin:0">${esc(q.en)}</p>` : ""}${bonusNote}</div>`;
+  const aim = two ? "Answer using both targets." : c.items[0].k === "g" ? `Answer using ${esc(nmOf(0))}, meaning “${esc(grById[c.items[0].id].m)}”.` : "Answer using the target word.";
+  // Details, at the top of the question card: what to answer with, and the other cards Claude also checks
+  const bonusNote = `<details class="aqdet"${c.det ? " open" : ""} ontoggle="const a = AQS(); if (a) a.det = this.open"><summary>Details</summary><p class="small">${aim}</p>${!bonusCards.length ? "" : `<p class="small">Use other cards too if you like: Claude also checks ${bonusCards.length} other ${bonusCards.length === 1 ? "card" : "cards"} at Studying 3 to Learning 3. Each right use is +½ and each wrong use is −½, whether or not the target card is right.</p><div class="tiles">${bonusCards.join("")}</div>`}</details>`;
+  const qCard = `<div class="card col">${bonusNote}<p class="trs" lang="ja" style="font-size:19px;margin:0">${mark(q.jp)}</p>${trSayBtns({ pre: q.jp, ans: "", post: "" })}${fb && q.en ? `<p class="small" style="margin:0">${esc(q.en)}</p>` : ""}</div>`;
   if (!fb) {
     app.innerHTML = `<div class="col pr">${head}${qCard}
       <div class="card col ihin">
         <input type="hidden" id="cr-say" value="${esc(c.say)}">
         <p class="small" id="cr-part" style="margin:0;min-height:0"></p>
-        <p id="cr-heard" lang="ja" style="margin:0;font-size:19px;min-height:0">${esc(c.say)}</p>
+        <p id="cr-heard" lang="ja" hidden></p>
         <input class="txt" id="cr-type" aria-label="Type your answer" type="text" lang="ja" value="${esc(c.typ)}" placeholder="Type in kana or romaji" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${dis}>
         ${c.note ? `<div class="notice" role="status">${esc(c.note)}</div>` : ""}
         <div class="ihact">${micOk ? `<button class="btn ghost micic" data-act="cr-mic" aria-label="${trMicOn ? "Stop speaking" : "Speak"}" title="Speak" aria-pressed="${trMicOn}" ${dis}>${crMicIcon(trMicOn)}</button>` : "<span></span>"}<div class="endrow"><span class="cnt">${c.pos + 1}/2 questions</span><button class="btn primary" data-act="aq-check" ${dis}>${c.busy ? "Checking…" : "Check"}</button></div></div></div></div>`;
@@ -3224,7 +3248,7 @@ function renderAnswer(known) {
   app.innerHTML = `<div class="col pr">${head}${qCard}
     <div class="card col"><span class="small">Your answer${c.spoken ? " (spoken)" : ""}</span><p class="trs" lang="ja" style="font-size:19px;margin:0">${esc(c.text)}</p>
       ${row(fb.answers.ok, "Answers the question", fb.answers.note)}${row(fb.grammar.ok, "Grammar", fb.grammar.note)}${wordBlocks}
-      ${(fb.bonus || []).length ? `<b>Other cards you used</b><p class="small" style="margin:0">${fb.words[0] && aqPassNow(c, 0) ? "These count because the target card was right." : "These won't count: the target card has to be right first."}</p>${fb.bonus.map(x => {  return `<div class="col" style="gap:6px">${row(x.ok, `<span lang="ja">${esc(keyName(x.id))}</span>`, x.note)}</div>`; }).join("")}` : ""}
+      ${(fb.bonus || []).length ? `<b>Other cards you used</b><p class="small" style="margin:0">${fb.words[0] && aqPassNow(c, 0) ? "These count: +½ for each right use, −½ for each wrong one." : "These count even though the target card wasn't right: +½ for each right use, −½ for each wrong one."}</p>${fb.bonus.map(x => {  return `<div class="col" style="gap:6px">${row(x.ok, `<span lang="ja">${esc(keyName(x.id))}</span>`, x.note)}</div>`; }).join("")}` : ""}
       ${fb.tip ? `<p class="small" style="margin:0">${mark(fb.tip)}</p>` : ""}</div>
     ${fixedHtml}
     <div class="endrow"><span class="cnt">${c.pos + 1}/2 questions</span><button class="btn primary" data-act="aq-next">${c.pos === 0 ? "Next question" : "Finish"}</button></div></div>`;
@@ -3354,7 +3378,7 @@ function renderHunt(known) {
       <div class="card col ihin">
         <input type="hidden" id="cr-say" value="${esc(c.say)}">
         <p class="small" id="cr-part" style="margin:0;min-height:0"></p>
-        <p id="cr-heard" lang="ja" style="margin:0;font-size:19px;min-height:0">${esc(c.say)}</p>
+        <p id="cr-heard" lang="ja" hidden></p>
         <input class="txt" id="cr-type" aria-label="Type the sentence you found" type="text" lang="ja" value="${esc(c.typ)}" placeholder="Type in kana or romaji" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${dis}>
         ${c.note ? `<div class="notice" role="status">${esc(c.note)}</div>` : ""}
         <div class="ihact">${micOk ? `<button class="btn ghost micic" data-act="cr-mic" aria-label="${trMicOn ? "Stop speaking" : "Speak"}" title="Speak" aria-pressed="${trMicOn}" ${dis}>${crMicIcon(trMicOn)}</button>` : `<span></span>`}<div class="endrow"><span class="cnt">${c.pos + 1}/3 hunts</span><button class="btn primary" data-act="ih-check" ${dis}>${c.busy ? "Checking…" : "Check"}</button></div></div></div></div>`;
@@ -3371,7 +3395,15 @@ function renderHunt(known) {
 }
 // Which words an activity can still lift today, and how many words one round uses
 const PR_RULES = { match: { min: 0, max: MATCH_MAX_STAGE, day: "matchDay", size: MATCH_SIZE }, cross: { min: 2, max: 4, day: "crossDay", size: 6 }, read: { min: READ_MIN_STAGE, max: READ_MAX_STAGE, day: "readDay", size: READ_SIZE }, hunt: { min: 0, max: IH_MAX_STAGE, day: "ihDay", size: 1 }, cloze: { min: 2, max: 5, day: "czDay", size: CZ_SIZE }, translate: { min: TR_MIN_STAGE, max: TR_MAX_STAGE, day: "trDay", size: TR_SIZE }, shadow: { min: 0, max: SH_MAX_STAGE, day: "shadowDay", size: 1 }, create: { min: CR_MIN_STAGE, max: CR_MAX_STAGE, day: "crDay", size: 1 }, answer: { min: 6, max: 10, day: "aqDay", size: 2 }, gtranslate: { min: 6, max: 10, day: "trDay", size: 4 }, gmc: { min: 0, max: MATCH_MAX_STAGE, day: "mcDay", size: 5 }, mc: { min: 0, max: 4, day: "mcDay", size: 3 }, conj: { min: 2, max: 5, day: "conjDay", size: 4 } };   // gmc: Grammar Multiple Choice   // gtranslate: Grammar Translate (Studying 3 up)
-const prCanMove = (act, r) => { const q = PR_RULES[act]; if (!q || !rowSurface(r)) return false; if (pr.ng) return true; const n = vstage(r); return n >= q.min && n < q.max && r[q.day] !== todayStr(); };
+// Can a card still move up a stage with this activity today? The same checks grading makes: the activity's stage range, its once-a-day limit,
+// the weekly limit, and Mastered only with a pass on a second day (Answer Questions and Sentence Creator: one full step a day, shared by both).
+function canUpToday(act, r, n) {
+  const q = PR_RULES[act], today = todayStr(); if (!q || !r) return false;
+  if (n < q.min || n >= q.max || r[q.day] === today || prCapped(r)) return false;
+  if (act === "answer" || act === "create") return r.hsDay !== today && !(n === 9 && r.hsWin === today);
+  const a = ACT_RULE[act]; return !(n === 9 && a && r[winKey(a)] === today);
+}
+const prCanMove = (act, r) => { if (!PR_RULES[act] || !rowSurface(r)) return false; if (pr.ng) return true; return canUpToday(act, r, vstage(r)); };
 const prEligible = act => tracker.vocab.filter(r => prCanMove(act, r) && true).sort((a, b) => prCapped(a) - prCapped(b) || vstage(a) - vstage(b) || rowSurface(a).localeCompare(rowSurface(b), "ja"));   // words at the weekly limit come last (practice only)
 // Suggested words: first the ones this activity can lift today, then the oldest in the tracker (by when they were added). Random ignores stage and age. Words at the weekly limit always go last.
 const prAge = (a, b) => (a.added || 0) - (b.added || 0) || rowSurface(a).localeCompare(rowSurface(b), "ja");
@@ -3672,7 +3704,7 @@ function shInputHtml(c, w, known) {
       <div class="row shorow"><input class="txt" id="sh-orig" lang="ja" type="text" value="${esc(orig)}" placeholder="Type in kana or romaji" autocomplete="off" autocapitalize="off" spellcheck="false">${orig && spkOk() ? `<button type="button" class="tspk" data-act="trk-spk" data-say="${esc(orig)}" aria-label="Play the original" title="Play the original">${SPK_SVG}</button>` : ""}</div></div>
     <input type="hidden" id="cr-say" value="${esc(c.say || "")}">
     <p class="small" id="cr-part" style="margin:0;min-height:0"></p>
-    <p id="cr-heard" lang="ja" style="margin:0;font-size:19px;min-height:0">${esc(c.say || "")}</p>
+    <p id="cr-heard" lang="ja" hidden></p>
     <input class="txt" id="cr-type" aria-label="Type the sentence" type="text" lang="ja" value="${esc(c.typ || "")}" placeholder="Type in kana or romaji" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     ${c.note ? `<div class="notice" role="status">${esc(c.note)}</div>` : ""}${res ? pct : fb}
     <div class="ihact">${micOk ? `<button class="btn ghost micic" data-act="cr-mic" aria-label="${trMicOn ? "Stop speaking" : "Speak"}" title="Speak" aria-pressed="${trMicOn}">${crMicIcon(trMicOn)}</button>` : `<span></span>`}<button class="btn primary" id="sh-submit" data-act="sh-check" ${c.chk && !c.edited ? "hidden" : ""}>Check</button></div></div>`;
@@ -3727,7 +3759,7 @@ let GTAG_OV = {}, gtagSubbed = false;
 function gtagSub() { if (gtagSubbed || !trackerDb) return; gtagSubbed = true; trackerDb.collection("memo").onSnapshot(snap => { const d = snap.docs.find(x => x.exists && x.id === "gtags"); GTAG_OV = d ? (d.data() || {}).tags || {} : {}; }, () => {}); }
 const gTag = id => (Object.prototype.hasOwnProperty.call(GTAG_OV, id) ? GTAG_OV[id] : (grById[id] && grById[id].pt) || "");
 async function gTagSet(id, v) { GTAG_OV = { ...GTAG_OV, [id]: v }; try { await trackerDb.doc("memo/gtags").set({ tags: GTAG_OV }); } catch (e) {} }
-const GR_IN = { cloze: () => Object.values(grData.points).filter(p => grById[p.id] && gTag(p.id) === "cz" && grCanMove("cloze", p)), conj: () => Object.values(grData.points).filter(p => grById[p.id] && grById[p.id].cj && gTag(p.id) === "conj" && grCanMove("conj", p)), match: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("match", p)), hunt: () => gihEligible(), shadow: () => grActList("shadow"), mc: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("mc", p)), translate: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("translate", p)), read: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("read", p)), answer: () => grActList("answer"), create: () => grActList("create") };
+const GR_IN = { cloze: () => Object.values(grData.points).filter(p => grById[p.id] && gTag(p.id) === "cz" && grCanMove("cloze", p)), conj: () => Object.values(grData.points).filter(p => grById[p.id] && grById[p.id].cj && gTag(p.id) === "conj" && grCanMove("conj", p)), match: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("match", p)), hunt: () => gihEligible().filter(p => grCanMove("hunt", p)), shadow: () => grActList("shadow"), mc: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("mc", p)), translate: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("translate", p)), read: () => Object.values(grData.points).filter(p => grById[p.id] && grCanMove("read", p)), answer: () => grActList("answer"), create: () => grActList("create") };
 const prTakesV = act => act !== "conj";
 const prTakesG = act => !!GR_IN[act] && !!GRAMMAR;
 const PR_ONE = act => act === "shadow" || act === "create" || act === "answer" || act === "hunt";   // one card a round
@@ -3768,7 +3800,7 @@ function prSuggest(act) {
   const now = Date.now(), dayKey = (ACT_RULE[act] || PR_RULES[act] || {}).day;
   const usedIn = r => (Array.isArray(r.moves) && r.moves.some(m => m && m.s === act)) || !!(dayKey && r[dayKey]);
   const upT = r => Math.min(...(Array.isArray(r.moves) ? r.moves : []).filter(m => m && !FREE_SRC.has(m.s) && m.t > now - WEEK && m.to > m.f).map(m => m.t), now);
-  const cs = prCards(act).filter(x => !x.capped).map(x => { const c = capInfo(x.r, now); return { ...x, mx: c.used === 2 && c.left === 1, used: usedIn(x.r), added: Number(x.r.added) || 0 }; });
+  const cs = prCards(act).filter(x => !x.capped).map(x => ({ ...x, mx: isMaxIt(x.r, now), used: usedIn(x.r), added: Number(x.r.added) || 0 }));
   const byAdd = (a, b) => a.added - b.added, byMx = (a, b) => upT(a.r) - upT(b.r), fresh = cs.filter(x => !x.used), old = cs.filter(x => x.used);
   const all = [...fresh.filter(x => x.mx).sort(byMx), ...fresh.filter(x => !x.mx).sort(byAdd), ...old.filter(x => !x.mx).sort(byAdd), ...old.filter(x => x.mx).sort(byMx)];
   if (!all.length) return { note: "No cards can move up with this activity right now. Cards that moved today, or that are past this activity's stages, aren't suggested." };
@@ -3854,14 +3886,14 @@ function renderPractice() {
       <div class="acts">${ACTS.filter(a => a[2] === lvDef[0]).map(a => `<button class="actbtn" data-act="pr-act" data-v="${a[0]}"><span class="t">${esc(a[1])}${a[4] ? "" : ` <span class="soon">Coming soon</span>`}</span><span class="d">${esc(a[3])}</span></button>`).join("")}</div></div>`
     : `<div class="card col"><div class="acthd"><button class="btn ghost sm back" data-act="pr-back" aria-label="Back to activities">‹ Back</button><b>${esc(actDef[1])}</b><span></span></div><p>${esc(actDef[3])}</p><div class="notice info" role="status">This activity isn't built yet. It is planned for ${esc(actDef[2])} words.</div></div>`;
   app.innerHTML = `<div class="col pr ${pr.aqDet ? "showdet" : "hidedet"}">
-    ${!built ? menu : `<div class="card col"><div class="acthd"><button class="btn ghost sm back" data-act="pr-back" aria-label="Back to activities">‹ Back</button><b>${esc(actDef[1])}</b><button class="dettog" data-act="aq-details" aria-expanded="${!!pr.aqDet}">Details <span class="fl${pr.aqDet ? " up" : ""}" aria-hidden="true">⌄</span></button></div>
+    ${!built ? menu : `<div class="card col"><div class="acthd"><button class="btn ghost sm back" data-act="pr-back" aria-label="Back to activities">‹ Back</button><b>${esc(actDef[1])}</b><button class="dettog" data-act="aq-details" aria-expanded="${!!pr.aqDet}"><span class="fl${pr.aqDet ? " up" : ""}" aria-hidden="true">▶</span>Details</button></div>
       ${pr.act === "cloze" || pr.act === "translate" || pr.act === "shadow" || pr.act === "create" || pr.act === "answer" || pr.act === "hunt" || pr.act === "mc" || pr.act === "cross" || pr.act === "conj" || pr.act === "match" ? "" : `<div class="row ptbar">${(pr.act === "read" ? READ_KINDS : PR_TYPES).map(x => `<button class="ptype ${(pr.act === "read" ? pr.kind : pr.type) === x[0] ? "on" : ""}" data-act="${pr.act === "read" ? "pr-kind" : "pr-type"}" data-v="${x[0]}">${x[1]}${x[0] === "ant" ? ` <span class="small">vocab only</span>` : ""}</button>`).join("")}</div>`}
-      <p class="small prd">${pr.act === "conj" ? "Grammar cards that change a verb or adjective. Each card gets two words that conjugate differently (for example 食べた and 飲んだ), from your Vocab list where possible. You see the word, its meaning and the grammar point; type the new form. Kana or kanji both count, and polite and casual forms are separate cards. After each answer you see the right form and the rule." : pr.act === "cross" ? "The app builds a crossword from your words, up to six a puzzle (four at least), with a clue in simple Japanese for each. Type each answer in romaji or kana and press Check. A word bank helps if you get stuck." : pr.act === "mc" ? "Two short passages of one to three Japanese sentences for each card, three cards a round (six questions). Cards at Not started and Discovering 1: pick the English meaning. Discovering 2 and 3: pick the simple Japanese explanation. The options differ only in what the card decides, so the other words won't give the answer away." : pr.act === "hunt" ? "One word a round. Claude gives you three things to hunt for: the word in a certain form, next to a certain word, or with a certain meaning. Search the sites, read and listen, then say or type a real sentence you found for each one. Claude checks that the sentence has the word and matches what you were hunting for." : pr.act === "answer" ? "One card a round, Vocab or Grammar. Claude asks you two questions, one after the other. Answer each in your own words using the card, spoken, typed or both. Claude checks that you used it correctly, that it sounds natural and that the grammar is right, not whether what you say is true. When the card is right, Claude also checks any of your other cards at Studying 3 to Learning 3 that you used." : pr.act === "create" ? "One card a round, Vocab or Grammar. Make up two sentences with it, one after the other: say them, type them, or both. Claude grades each one on whether you used the word correctly, whether the phrasing sounds natural, and whether the grammar is right. Hiragana is fine, and any form of the word counts." : pr.act === "shadow" ? "One word a round. Open it on YouGlish, Immersion Kit or Nadeshiko and shadow native speakers saying it. Then say or type a sentence with the word (the app checks the word is in it) and rate how it went." : pr.act === "translate" ? "Translate two sentences for each card, up to five cards a round. Cards at Discovering 3 go Japanese to English; Studying 1 and 2 go English to Japanese. Hiragana is fine, and any form of the word that fits counts. Claude checks the target word and the particles に, で, を, は and が, not the rest of the sentence. If a Dictate button shows, you can speak your answer." : pr.act === "cloze" ? "Two sentences for each card, each with the card missing. A word bank at the top holds this round's cards plus two extras, so work out which one fits, then type it. Grammar cards here are particles, set phrases and comparisons. Hiragana is fine, and any form that fits counts. No hints." : pr.act === "read" ? esc((READ_KINDS.find(x => x[0] === pr.kind) || READ_KINDS[0])[2]) + " Up to six cards a text (four at least), Vocab and Grammar mixed. Read it, then answer one question for each card. The cards' meanings show after you check your answers." : "Two rounds with the same six cards. For each round the app picks a different kind of match (meanings, similar words or opposites), using only kinds every card in the round has. Tap a card, then its match."}</p>
+      <p class="small prd">${pr.act === "conj" ? "Grammar cards that change a verb or adjective. Each card gets two words that conjugate differently (for example 食べた and 飲んだ), from your Vocab list where possible. You see the word, its meaning and the grammar point; type the new form. Kana or kanji both count, and polite and casual forms are separate cards. After each answer you see the right form and the rule." : pr.act === "cross" ? "The app builds a crossword from your words, up to six a puzzle (four at least), with a clue in simple Japanese for each. Type each answer in romaji or kana and press Check. A word bank helps if you get stuck." : pr.act === "mc" ? "Two short passages of one to three Japanese sentences for each card, three cards a round (six questions). Cards at Not started and Discovering 1: pick the English meaning. Discovering 2 and 3: pick the simple Japanese explanation. The options differ only in what the card decides, so the other words won't give the answer away." : pr.act === "hunt" ? "One word a round. Claude gives you three things to hunt for: the word in a certain form, next to a certain word, or with a certain meaning. Search the sites, read and listen, then say or type a real sentence you found for each one. Claude checks that the sentence has the word and matches what you were hunting for." : pr.act === "answer" ? "One card a round, Vocab or Grammar. Claude asks you two questions, one after the other. Answer each in your own words using the card, spoken, typed or both. Claude checks that you used it correctly, that it sounds natural and that the grammar is right, not whether what you say is true. When the card is right, Claude also checks any of your other cards at Studying 3 to Learning 3 that you used." : pr.act === "create" ? "One card a round, Vocab or Grammar. Make up two sentences with it, one after the other: say them, type them, or both. Claude grades each one on whether you used the word correctly, whether the phrasing sounds natural, and whether the grammar is right. Hiragana is fine, and any form of the word counts." : pr.act === "shadow" ? "One word a round. Open it on YouGlish, Immersion Kit or Nadeshiko and shadow native speakers saying it. Then say or type a sentence with the word (the app checks the word is in it) and rate how it went." : pr.act === "translate" ? "Translate two sentences for each card, up to five cards a round. Cards at Discovering 3 go Japanese to English; Studying 1 and 2 go English to Japanese. Hiragana is fine, and any form of the word that fits counts. Claude checks the target word and the particles に, で, を, は and が, not the rest of the sentence. If a Dictate button shows, you can speak your answer." : pr.act === "cloze" ? "Two sentences for each card, each with the card missing. A word bank at the top holds this round's cards plus two extras, so work out which one fits, then type it. Grammar cards here are particles, set phrases and comparisons. Hiragana is fine, and any form that fits counts. No hints." : pr.act === "read" ? esc((READ_KINDS.find(x => x[0] === pr.kind) || READ_KINDS[0])[2]) + " Up to six cards a text (four at least), Vocab and Grammar mixed. Read it, then answer one question for each card. The cards' meanings show after you check your answers." : "Two rounds with the same six cards. Each round uses a different kind of match, picked in this order when at least four cards have it: Japanese definitions, similar words, opposites, English meanings. Every card has a Japanese definition and an English meaning, so the two rounds almost always differ; if not, both rounds use the same kind, with a different pair in round 2 where a card has one. Tap a card, then its match."}</p>
       ${pr.act === "cloze" || pr.act === "translate" ? `<label class="row czlisten"><input type="checkbox" data-act="cz-listen" ${(pr.act === "translate" ? pr.trListen : pr.czListen) ? "checked" : ""} ${czCanSpeak() ? "" : "disabled"}><span><b>Autoplay audio</b><span class="small"> ${czCanSpeak() ? "" : "Audio isn't available here: this device or app has no Japanese voice."}</span></span></label>` : ""}
       <div class="row"><span class="small">Cards</span>${[["suggested", "Suggested"], ["choose", "Choose cards"], ...(NG_OK.has(pr.act) ? [["ng", "Nongraded Practice"]] : [])].map(x => `<button class="chip2 minor ${pr.source === x[0] ? "on" : ""}" data-act="pr-source" data-v="${x[0]}">${x[1]}</button>`).join("")}</div>
       ${choose ? `<p class="small prd">${pr.act === "shadow" ? "Pick the word you want to shadow." : pr.act === "hunt" ? "Pick the word you want to hunt for." : pr.act === "answer" ? (pr.aqMode === "bonus" ? "Pick one word. Any grammar points on your list at Studying 3 to Learning 3 that you use in your answers are checked too." : "Pick one word.") : pr.act === "create" ? "Pick the word you want to make a sentence with." : `Pick the words you want to practice. Each round uses ${pr.act === "match" ? "six" : pr.act === "translate" ? "four" : "five"} of them, and the ones you haven't had yet come first.`} Only cards this activity can move up today are listed.${prTakesG(pr.act) && prTakesV(pr.act) && !MIX_OK.has(pr.act) ? " For now a round takes one type: Vocab or Grammar cards." : ""}</p>${picker}`
         : `<p class="small prd">The app picks cards this activity can move up today. Cards you haven't done in this activity yet come first (Max It cards, then the ones added longest ago), then the rest (added longest ago, Max It cards last).${ACT_MIN[pr.act] ? ` A round needs at least ${ACT_MIN[pr.act]} cards.` : ""}</p>`}
-      ${pr.act === "answer" || pr.act === "create" ? `<p class="small prd">Half steps: every use of a card is +½ when it's right and −½ when it's wrong, for the target card and for any other card you used (those count only when the target card is right). Two half steps make one stage, up or down, and they add up across rounds, days and both of these activities. A card moves up at most one stage a day and down at most one, never below Studying 3, and Learning 3 to Mastered needs a full step on a second day. If you think Claude got a grade wrong, change it with Override on the results page.</p>` : ""}
+      ${pr.act === "answer" || pr.act === "create" ? `<p class="small prd">Half steps: every use of a card is +½ when it's right and −½ when it's wrong, for the target card and for any other card you used. Other cards count whether or not the target card is right. Two half steps make one stage, up or down, and they add up across rounds, days and both of these activities. A card moves up at most one stage a day and down at most one, never below Studying 3, and Learning 3 to Mastered needs a full step on a second day. If you think Claude got a grade wrong, change it with Override on the results page.</p>` : ""}
       ${pr.act === "hunt" ? `<p class="small prd">All three hunts found lifts the word one stage, up to Studying 1 at most, once a day. Two or fewer leaves it where it is. A Discovering 3 word with only one or none found drops to Discovering 2. If a sentence doesn\'t match, try another: a hunt counts as found as soon as one of your sentences matches.</p>` : ""}
       ${pr.act === "conj" ? `<p class="small prd">Both answers right moves a card up one stage, to Studying 2 at most, once a day. One right keeps it where it is. Both wrong moves it down one stage, but not below Discovering 2. The app checks the answers itself, without Claude.</p>` : pr.act === "cross" ? `<p class="small prd">Right on the first check moves a word up one stage, to Studying 1 at most, once a day. Right on the second check keeps it where it is. Wrong twice shows the answer and moves the word down one stage, but not below Discovering 2. Unsolved words when you end the round count as missed. Vocab cards only.</p>` : pr.act === "mc" ? `<p class="small prd">Each card gets two questions. Both right moves the card up one stage, to Studying 1 at most, once a day. One right keeps it where it is. Both wrong moves it down one stage, but not below Discovering 2. Claude writes new questions each round.</p>` : pr.act === "create" ? `<p class="small prd">A sentence is correct when it passes all three checks: the card used correctly, natural phrasing, and correct grammar. Claude does not judge how polite you are.</p>` : pr.act === "shadow" ? `<p class="small prd">Two sentences a round. When both pass (the word is in it and a 90% match with the line you copied), the word moves up one stage, to Discovering 3 at most, once a day.</p>` : pr.act === "translate" ? `<p class="small prd">Both sentences right moves a card up one stage, to Studying 3 at most, once a day. One right keeps it where it is. Both wrong moves it down one stage, but not below Discovering 3. Claude writes new sentences each round.</p>` : pr.act === "cloze" ? `<p class="small prd">Both sentences right moves a card up one stage, to Studying 2 at most, once a day. One right keeps it where it is. Both wrong moves it down one stage, but not below Discovering 2. A round needs at least 4 cards. Claude writes new sentences each round.</p>` : pr.act === "read" ? `<p class="small prd">A right answer moves a card up one stage, to Studying 3 at most, once a day. A missed one moves it down one stage, but not below Discovering 3. Claude writes a new text each time.</p>` : `<p class="small prd">A card you match right on the first try in both rounds moves up one stage, to Discovering 3 at most, once a day. A miss in either round keeps it where it is. Pairs are written by Claude the first time a word is used, and antonyms come from the dictionary when it has one. Each pair is labelled so you can tell which is which.</p>`}
       ${pr.note ? `<div class="notice" role="status">${esc(pr.note)}</div>` : ""}
@@ -3929,7 +3961,7 @@ function exBlock(d) {
     body = mineHtml + base + (!mine.length && Array.isArray(xs) && !xs.length ? `<p class="small">No example sentences for this word yet.</p>` : "")
       + (hidden.size ? `<button type="button" class="linkbtn small" data-act="trk-exunhide" data-id="${esc(d.id)}">Show ${hidden.size} hidden ${hidden.size === 1 ? "example" : "examples"}</button>` : "");
   }
-  return `<div class="hist"><button class="histtog" data-act="trk-ex" data-id="${esc(d.id)}" aria-expanded="${open}">Examples <span class="fl${open ? " up" : ""}" aria-hidden="true">⌄</span></button>${body}</div>`;
+  return `<div class="hist"><button class="histtog" data-act="trk-ex" data-id="${esc(d.id)}" aria-expanded="${open}"><span class="fl${open ? " up" : ""}" aria-hidden="true">▶</span>Examples</button>${body}</div>`;
 }
 // Kana to romaji for the Japanese Word Usage link (e.g. せっかく → sekkaku); "" if the text isn't all kana
 function kanaRomaji(t) {
@@ -3997,7 +4029,7 @@ function kexWords(d) {
 }
 function kexBlock(d) {
   const { mine, deck } = kexWords(d), open = kexOpen.has(d.id);
-  const tog = `<button class="histtog" data-act="trk-kex" data-id="${esc(d.id)}" aria-expanded="${open}">Examples ${mine.length ? `<i class="gscount" title="${mine.length} of your words">★ ${mine.length}</i> ` : ""}<span class="fl${open ? " up" : ""}" aria-hidden="true">⌄</span></button>`;
+  const tog = `<button class="histtog" data-act="trk-kex" data-id="${esc(d.id)}" aria-expanded="${open}"><span class="fl${open ? " up" : ""}" aria-hidden="true">▶</span>Examples ${mine.length ? `<i class="gscount" title="${mine.length} of your words">★ ${mine.length}</i> ` : ""}</button>`;
   if (!open) return `<div class="hist">${tog}</div>`;
   const row = (w, r, m, extra, cls) => `<div class="kexrow${cls ? " " + cls : ""}">${extra}<span class="kexw" lang="ja">${esc(w)}</span><span class="kexr" lang="ja">${esc(r)}</span><span class="small kexm">${esc(m)}</span></div>`;
   const mineHtml = mine.map(v => { const st = vstage(v); return row(v.kanji || v.hiragana, v.kanji ? v.hiragana || "" : "", (v.meaning || "").split(/;\s*/).slice(0, 2).join("; "), `<span class="gstar" title="In your Vocab list" aria-label="In your Vocab list">★</span>`, "") .replace('<span class="small kexm">', `<span class="kexst st-${VSTAGES[st][1]}">${esc(VSTAGES[st][0])}</span><span class="small kexm">`); }).join("");
@@ -4016,7 +4048,7 @@ function histHtml(d, pop, act = "trk-hist", openSet = trk.hist) {
   const ago = t => { const n = Math.max(0, Math.floor((Date.now() - t) / 86400000)); return n === 0 ? "today" : n + (n === 1 ? " day" : " days"); };
   const lastMv = [...mv].reverse().find(m => m.to !== m.f);   // the last real stage change
   const meta = (addedAt ? "added " + (ago(addedAt) === "today" ? "today" : ago(addedAt) + " ago") + " · " : "") + (up + dn) + (up + dn === 1 ? " move" : " moves") + (lastMv ? " · " + (ago(lastMv.t) === "today" ? "last move today" : ago(lastMv.t) + " since last move") : "") + (st ? ` · didn't move ${st === 1 ? "once" : st === 2 ? "twice" : st + " times"}` : "");
-  let tog = `<button class="histtog" data-act="${act}" data-id="${esc(d.id)}" aria-expanded="${open}">History <span class="fl${open ? " up" : ""}" aria-hidden="true">⌄</span> <span class="hmeta">${esc(meta)}</span>${stale ? `<span class="hstale">no moves in 1 month</span>` : ""}</button>`;
+  let tog = `<button class="histtog" data-act="${act}" data-id="${esc(d.id)}" aria-expanded="${open}"><span class="fl${open ? " up" : ""}" aria-hidden="true">▶</span>History <span class="hmeta">${esc(meta)}</span>${stale ? `<span class="hstale">no moves in 1 month</span>` : ""}</button>`;
   if (!open) return `<div class="hist">${tog}</div>`;
   const days = addedAt ? Math.max(0, Math.floor((Date.now() - addedAt) / 86400000)) : null;
   const boxes = `<div class="hboxes"><div><b>${days === null ? "–" : days}</b><span>${days === null ? "date added not saved" : (days === 1 ? "day" : "days") + " since added"}</span></div><div><b class="hup">▲${up}</b><span>moves up</span></div><div><b class="hdn">▼${dn}</b><span>moves down</span></div><div><b class="hst">●${st}</b><span>${st === 1 ? "time it didn't move" : "times it didn't move"}</span></div></div>`;
@@ -4068,7 +4100,7 @@ function crShell(type, key, id, head, mid, sub, say, body) {
   const open = crOpen.has(key);
   const spk = say && spkOk() ? `<button type="button" class="tspk cspk" data-act="trk-spk" data-say="${esc(say)}" aria-label="Play audio" title="Play audio">${SPK_SVG}</button>` : "";
   return `<div class="crow ct-${type}${open ? " open" : ""}" id="${id}"><span class="ctype" aria-hidden="true">${CR_TYPE[type]}</span><div class="cbody">
-    <div class="chead"><button type="button" class="ctog" data-act="crow" data-key="${esc(key)}" aria-expanded="${open}"><span class="cw" lang="ja">${head}</span><span class="cmid"><span lang="ja">${mid}</span><span class="small">${sub}</span></span></button>${spk}<button type="button" class="carr" data-act="crow" data-key="${esc(key)}" aria-label="${open ? "Close" : "Open"}" tabindex="-1"><span class="fl${open ? " up" : ""}" aria-hidden="true">⌄</span></button></div>
+    <div class="chead"><button type="button" class="ctog" data-act="crow" data-key="${esc(key)}" aria-expanded="${open}"><span class="cw" lang="ja">${head}</span><span class="cmid"><span lang="ja">${mid}</span><span class="small">${sub}</span></span></button>${spk}<button type="button" class="carr" data-act="crow" data-key="${esc(key)}" aria-label="${open ? "Close" : "Open"}" tabindex="-1"><span class="fl${open ? " up" : ""}" aria-hidden="true">▶</span></button></div>
     ${open ? `<div class="cdrawer">${body()}</div>` : ""}</div></div>`;
 }
 function trkCompact(coll, d) {
@@ -4161,7 +4193,7 @@ function renderTracker() {
     ${dbTabs(coll)}
     ${trk.mode === "list" ? libStripHtml(tracker[coll] || [], coll) : ""}
     ${trk.mode === "stats" ? `${coll === "kanji" ? kanjiStatsHtml() : `<div class="row sfil" role="group" aria-label="Show">${[["all", "All"], ["vocab", "Vocab"], ["grammar", "Grammar"]].map(([v, l]) => `<button class="chip2${(trk.sf || "all") === v ? " on" : ""}" data-act="stats-f" data-v="${v}" aria-pressed="${(trk.sf || "all") === v}">${l}</button>`).join("")}</div>${vocabStatsHtml(trk.sf || "all")}`}</div>` : trk.mode === "dict" && coll === "vocab" ? `${dictViewHtml()}</div>` : `<input class="txt" id="tq" type="text" placeholder="Search kanji, hiragana or English" value="${esc(trk.q)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
-    <div class="row"><span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so && so.k === k ? "on" : ""}" data-act="trk-sort" data-k="${k}">${k === "status" ? "Status" : "Level"}${so && so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}</div>
+    <div class="row"><span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so && so.k === k ? "on" : ""}" data-act="trk-sort" data-k="${k}">${k === "status" ? "Stage" : "Level"}${so && so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}</div>
     <details class="card"><summary><b>Add ${coll === "vocab" ? "a word" : "a kanji"}</b></summary>
       ${coll === "vocab" ? `<div class="field" style="margin-top:12px"><label for="dq">Look up a word</label><input class="txt" id="dq" type="text" placeholder="Search kanji, hiragana or English" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="dres" class="acts" style="margin-top:8px"></div><p class="small" style="margin-top:6px">Tap a result to fill in the word, reading and meaning. The entries come from JMdict.</p></div>` : ""}
       <div class="addgrid" id="tadd">${TRK_FIELDS[coll].map(([k, h]) => `<div class="field"><label>${h}</label><input class="txt" data-f="${k}" type="text" ${k === "kanji" || k === "meaning" ? "" : 'lang="ja"'} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join("")}
@@ -4192,7 +4224,7 @@ function libStripHtml(rows, coll, toggle = true) {   // the stage bar, plus how 
   const ups = rows.reduce((t, r) => t + (Array.isArray(r.moves) ? r.moves.filter(m => m && m.t > wk && m.to > m.f).length : 0), 0);
   const names = { "not-started": "Not started", discovered: "Discovering", studying: "Studying", learned: "Learning", mastered: "Mastered" };
   const label = `<span>${rows.length} ${coll === "vocab" ? "vocab" : coll === "grammar" ? (rows.length === 1 ? "grammar point" : "grammar points") : "kanji"}${coll === "vocab" ? ` · this week +${ups}` : ""}</span>`;
-  return `<div class="card libstats">${toggle ? `<button type="button" class="libsum" data-act="lib-stats" aria-expanded="${!!trk.statsOpen}">${label}<span class="small">Stats <span class="fl${trk.statsOpen ? " up" : ""}" aria-hidden="true">⌄</span></span></button>` : `<div class="libsum">${label}</div>`}
+  return `<div class="card libstats">${toggle ? `<button type="button" class="libsum" data-act="lib-stats" aria-expanded="${!!trk.statsOpen}">${label}<span class="small"><span class="fl${trk.statsOpen ? " up" : ""}" aria-hidden="true">▶</span>Stats</span></button>` : `<div class="libsum">${label}</div>`}
     <div class="libstrip" aria-hidden="true">${groups.map(g => cnt[g] ? `<i class="gs-${g}" style="flex:${cnt[g] / tot}" title="${names[g]}: ${cnt[g]}"></i>` : "").join("")}</div>
     <div class="liblegend small">${groups.filter(g => cnt[g]).map(g => `<span><i class="gs-${g}"></i>${names[g]} ${cnt[g]}</span>`).join("")}</div>
     ${toggle && trk.statsOpen ? `<div class="libfull">${coll === "vocab" ? vocabStatsHtml() : kanjiStatsHtml()}</div>` : ""}</div>`;
@@ -4470,7 +4502,7 @@ async function trkSaveEdit(coll, id) {
 const trkEl = () => (view === "ext" && document.getElementById("extinfo")) || document.getElementById("trkinfo");   // on the extension page the message sits inside its card, on any screen size
 function trkInfo(msg, append) { const n = trkEl(); if (n) { const prev = append ? n.textContent.replace(/\s*Currently importing: \d+\/\d+$/, "") : ""; n.textContent = (prev ? prev + " " : "") + (msg || ""); n.hidden = !n.textContent; } }
 async function trkExport() {
-  const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : browserDownloads;
+  const dl = window.claude && window.claude.use ? await window.claude.use("downloads") : null;
   if (!dl) { trkInfo("Saving files isn't available in this view. Open the page in Claude and try again."); return; }
   if (trackerDb) { grSubscribe(); for (let k = 0; k < 80 && !grData.loaded; k++) await new Promise(r => setTimeout(r, 100)); }   // your Grammar list goes in the file too
   if (!grData.loaded) { trkInfo("Your Grammar list hasn't loaded yet. Try again in a moment."); return; }
@@ -4799,7 +4831,7 @@ const GR_CATS_ORDER = ["Particle", "Add-on ending", "Sentence ending", "Verb for
 const grCats = () => [...GR_CATS_ORDER, ...new Set(GRAMMAR.map(g => g.cat).filter(c => c && !GR_CATS_ORDER.includes(c)))].filter(c => GRAMMAR.some(g => g.cat === c));
 let grData = { points: {}, sents: [], bdq: [], edits: {}, loaded: false, subscribed: false };
 const gr = { tab: "break", text: "", busy: false, ctl: null, res: null, note: "", savedId: null, saving: false, expandAll: null, openW: null, openPt: null,
-  lv: "all", cat: "all", mine: true, stage: "any", sort: { k: "level", dir: 1 }, q: "", openP: null, viewSent: null, bars: (() => { try { return localStorage.getItem("gr-bars") !== "off"; } catch (e) { return true; } })(),
+  lv: "all", cat: "all", mine: true, stage: "any", sort: { k: "level", dir: 1 }, q: "", openP: null, viewSent: null, bars: (() => { try { return localStorage.getItem("gr-bars") !== "off"; } catch (e) { return true; } })(), vcards: (() => { try { return localStorage.getItem("gr-vcards") !== "off"; } catch (e) { return true; } })(),
   labels: (() => { try { return localStorage.getItem("gr-labels") === "on"; } catch (e) { return false; } })() };
 
 async function loadGrammar() {
@@ -5180,15 +5212,23 @@ function grDictFind(base, kana) {
   const pick = list => { const es = (list || []).map(i => D.e[i]); return es.find(e => k && e[1].some(x => toHira(x) === k)) || es[0] || null; };
   return pick(D.i[base]) || (k ? pick(D.i[k]) : null);
 }
+// How a word goes on your list: the spelling in the sentence when it's in kana and is a usual way to write it (ギター, ダメ, ある),
+// never a rare kanji for a word usually written in kana; kanji words keep their kanji, with a hiragana reading. The extension uses the same rule.
+function grAddForms(e, word) {
+  const seen = word.base || "", kata = t => /[ァ-ヺ]/.test(t), lf = dictListForm(e), k = toHira(word.kana || "");
+  const rd = e[1].find(x => !kata(x) && (!k || toHira(x) === k)) || e[1].find(x => !kata(x)) || toHira(e[1][0] || "");
+  if (KRE.test(seen) && (e[0] || []).includes(seen)) return { kanji: seen, hiragana: rd };
+  if (seen && !KRE.test(seen) && (kata(seen) || !KRE.test(lf) || !(e[0] || []).length)) return { kanji: "", hiragana: e[1].includes(seen) ? seen : KRE.test(lf) ? e[1][0] || seen : lf };
+  return KRE.test(lf) ? { kanji: lf, hiragana: rd } : { kanji: "", hiragana: lf || rd };
+}
 async function grOpenAdd(w, pc) {
   const r = gr.res, word = r && grWordAt(r, w, pc); if (!word) return;
   gr.add = { w, pc, word, loading: true, msg: "" }; grRedraw();
   await Promise.all([loadDict(), loadExamples().catch(() => null)]);   // examples too, so a repeated example sentence can be caught
   if (!gr.add || gr.add.w !== w || gr.add.pc !== pc) return;
   const e = grDictFind(word.base, word.kana);
-  const lf = e ? dictListForm(e) : "";
-  gr.add.f = e ? { kanji: KRE.test(word.base) && (e[0] || []).includes(word.base) ? word.base : KRE.test(lf) ? lf : "", hiragana: (word.kana && e[1].some(x => toHira(x) === toHira(word.kana)) ? toHira(word.kana) : e[1][0]) || "", meaning: dictMeaning(e), level: e[4] ? "N" + e[4] : dictLevel(e[0][0] || "", e[1][0] || "") || "Unknown" }
-    : { kanji: KRE.test(word.base) ? word.base : "", hiragana: toHira(word.kana || (KRE.test(word.base) ? "" : word.base)), meaning: word.m || "", level: "Unknown" };
+  gr.add.f = e ? { ...grAddForms(e, word), meaning: dictMeaning(e), level: e[4] ? "N" + e[4] : dictLevel(e[0][0] || "", e[1][0] || "") || "Unknown" }
+    : { kanji: KRE.test(word.base) ? word.base : "", hiragana: KRE.test(word.base) ? toHira(word.kana || "") : word.base, meaning: word.m || "", level: "Unknown" };
   gr.add.fromDict = !!e; gr.add.stage = 1; gr.add.loading = false; grRedraw();
 }
 const grExPlainNorm = t => exPlain(String(t || "")).replace(/[\s。．.!！?？、,]/g, "");
@@ -5206,9 +5246,10 @@ function grAddHtml(r, known) {
   const sent = grSentenceFor(r, A.w), twin = grTwin(A.f);
   if (twin) {
     const has = grHasExample(twin, sent.plain);
-    return `<div class="gdrawer">${head}<p><b lang="ja">${esc(twin.kanji || twin.hiragana)}</b>${twin.kanji && twin.hiragana ? ` <span lang="ja">(${esc(twin.hiragana)})</span>` : ""} is already in your words · ${esc(VSTAGES[vstage(twin)][0])}. It wasn't added again.</p>
+    return `<div class="gdrawer">${head.replace("<b>Add to my words</b>", "<b>On my words</b>")}<p><b lang="ja">${esc(twin.kanji || twin.hiragana)}</b>${twin.kanji && twin.hiragana ? ` <span lang="ja">(${esc(twin.hiragana)})</span>` : ""} <span class="small">${esc(twin.meaning || "")}</span></p>
+      <div class="ctl gactl">${vstageSel(twin)}${twin.level ? `<span class="badge gbadge">${esc(twin.level)}</span>` : ""}</div>
       <p class="small" lang="ja">${exRuby(sent.ja, known)}</p>
-      ${has ? `<p class="small">This sentence is already one of its examples.</p>` : `<button class="btn primary sm" data-act="gr-addex" data-id="${esc(twin.id)}">＋ Add this sentence as an example</button>`}</div>`;
+      ${has ? `<p class="small">This sentence is already one of its examples.</p>` : `<div class="row"><button class="btn primary sm" data-act="gr-addex" data-id="${esc(twin.id)}">＋ Add this sentence as an example</button></div>`}</div>`;
   }
   const f = A.f, inp = (k, label, ja) => `<div class="field"><label for="ga-${k}">${label}</label><input class="txt" id="ga-${k}" data-ga="${k}" ${ja ? 'lang="ja"' : ""} type="text" value="${esc(f[k])}" autocomplete="off" autocapitalize="off" spellcheck="false"></div>`;
   return `<div class="gdrawer gaddf">${head}
@@ -5239,40 +5280,113 @@ async function grAddEx(id) {
   try { await trackerDb.doc("vocab/" + id).update({ myEx: list }); A.done = `Added this sentence to the examples for ${row.kanji || row.hiragana}.`; } catch (e) { A.msg = "The sentence couldn't be saved. Try again."; }
   grRedraw();
 }
+function grShowDrawer() {   // phones: when the part you opened is off screen, scroll to it
+  if (!navPhone()) return; const d = app.querySelector(".gdrawer"); if (!d) return;
+  const t = d.getBoundingClientRect().top;
+  if (t < 8 || t > window.innerHeight - 220) window.scrollTo({ top: window.scrollY + t - 16, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+}
 const grRedraw = () => { const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); };
 
 function grLookupHtml(r, i) {   // Takoboto and Jiten for each real word in the open part
   const W = r.words[i], words = [];
   const one = grWordAt(r, i, null); if (one) words.push(one.base);
   (W.pieces || []).forEach((x, j) => { const wd = grWordAt(r, i, j); if (wd && !words.includes(wd.base)) words.push(wd.base); });
-  if (!words.length) return "";
-  return `<div class="glook">${words.map(b => { const q = encodeURIComponent(b); return `<div class="tlinks"><span lang="ja">${esc(b)}</span><a href="https://takoboto.jp/?q=${q}" target="_blank" rel="noopener">Takoboto</a><a href="https://jiten.moe/parse?text=${q}" target="_blank" rel="noopener">Jiten</a></div>`; }).join("")}</div>`;
+  const gs = [...new Set(r.points.filter(p => p.id && grById[p.id] && grLocs(p).some(l => l.w === i)).map(p => p.id))].map(id => grById[id]);
+  if (!words.length && !gs.length) return "";
+  return `<div class="glook">${words.map(b => { const q = encodeURIComponent(b); return `<div class="tlinks"><span lang="ja">${esc(b)}</span><a href="https://takoboto.jp/?q=${q}" target="_blank" rel="noopener">Takoboto</a><a href="https://jiten.moe/parse?text=${q}" target="_blank" rel="noopener">Jiten</a></div>`; }).join("")}${gs.map(grGLinkRow).join("")}</div>`;
+}
+function grGLinkRow(g) {   // Kanshudo and Bunpou for a grammar point, searched the same way as on the Grammar list
+  const q = encodeURIComponent((gihForms(g)[0] || g.p).replace(/\s+/g, ""));
+  return `<div class="tlinks"><span lang="ja">${esc(g.p)}</span><a href="https://www.kanshudo.com/searchg?q=${q}" target="_blank" rel="noopener">Kanshudo</a><a href="https://bunpou.jepang.org/en/search?q=${q}" target="_blank" rel="noopener">Bunpou</a></div>`;
+}
+function grPtOf(r, i, pc) {   // the grammar point (on the index) that covers this part, or this piece of it; -1 when none
+  const ok = p => p.id && grById[p.id], at = l => l.w === i && (pc === null ? l.pc === null || l.pc === undefined || l.pc < 0 : l.pc === pc);
+  let pi = r.points.findIndex(p => ok(p) && grLocs(p).some(at));
+  const W = r.words[i]; if (pi < 0 && pc === null && !(W && W.pieces && W.pieces.length)) pi = r.points.findIndex(p => ok(p) && grLocs(p).some(l => l.w === i));
+  return pi;
+}
+function grPtAddBtn(r, pi) {   // the grammar ＋, like the word ＋: opens its Grammar list entry right here
+  const p = r.points[pi], g = p && p.id && grById[p.id]; if (!g) return "";
+  const on = !!grData.points[g.id];
+  return `<button type="button" class="gadd" data-act="gr-ptadd" data-i="${pi}" aria-label="${on ? "Edit" : "Add"} ${esc(g.p)} on my Grammar list" title="${on ? "Your Grammar list entry" : "Add to my grammar"}">＋</button>`;
 }
 function grDrawerHtml(r, known) {   // layout A: one drawer under the sentence for the part you tapped
   const i = gr.openW, w = i !== null && r.words[i];
   if (!w) return "";
   const kindName = (GR_KINDS.find(x => x[0] === w.k) || [0, "Other"])[1];
   const hasBase = w.base && w.base !== w.t, hasPieces = w.pieces && w.pieces.length;
-  return `<div class="gdrawer" role="region" aria-label="Breakdown of ${esc(w.t)}"><div class="gdhead"><span class="gw gk-${w.k}" lang="ja">${markupHtml(w.f, known)}</span>${grSpk(grSayText(w.t, w.f, false), w.t)}${grWordAt(r, i, null) ? `<button type="button" class="gadd" data-act="gr-add" data-w="${i}" data-pc="-1" aria-label="Add ${esc(grWordAt(r, i, null).base)} to my words" title="Add to my words">＋</button>` : ""}<span class="gtag">${kindName}</span><span class="gm">${esc(w.m)}</span><button class="btn ghost sm gdx" data-act="gr-close" aria-label="Close">✕</button></div>
+  return `<div class="gdrawer" role="region" aria-label="Breakdown of ${esc(w.t)}"><div class="gdhead"><span class="gw gk-${w.k}" lang="ja">${markupHtml(w.f, known)}</span>${grSpk(grSayText(w.t, w.f, false), w.t)}${grWordAt(r, i, null) ? `<button type="button" class="gadd" data-act="gr-add" data-w="${i}" data-pc="-1" aria-label="Add ${esc(grWordAt(r, i, null).base)} to my words" title="Add to my words">＋</button>` : grPtAddBtn(r, grPtOf(r, i, null))}<span class="gtag">${kindName}</span><span class="gm">${esc(w.m)}</span><button class="btn ghost sm gdx" data-act="gr-close" aria-label="Close">✕</button></div>
     ${hasBase || w.form ? `<p class="small">${hasBase ? `Dictionary form: <span lang="ja">${esc(w.base)}</span>` : ""}${hasBase && w.form ? " · " : ""}${w.form ? esc(w.form) : ""}</p>` : ""}
-    ${hasPieces ? `<div class="gpieces">${w.pieces.map((x, xi) => { const pi = r.points.findIndex(p => grLocs(p).some(l => l.w === i && l.pc === xi)), pg = pi >= 0 && r.points[pi].id ? grById[r.points[pi].id] : null, inner = `<span class="gpw"><span class="gw gk-${w.k}" lang="ja">${markupHtml(x.f, known)}</span>${grSpk(grSayText(x.t, x.f, true), x.t)}${x.base ? `<button type="button" class="gadd" data-act="gr-add" data-w="${i}" data-pc="${xi}" aria-label="Add ${esc(x.base)} to my words" title="Add ${esc(x.base)} to my words">＋</button>` : ""}</span><span class="small">${esc(x.m)}</span>`;
+    ${hasPieces ? `<div class="gpieces">${w.pieces.map((x, xi) => { const pi = r.points.findIndex(p => grLocs(p).some(l => l.w === i && l.pc === xi)), pg = pi >= 0 && r.points[pi].id ? grById[r.points[pi].id] : null, inner = `<span class="gpw"><span class="gw gk-${w.k}" lang="ja">${markupHtml(x.f, known)}</span>${grSpk(grSayText(x.t, x.f, true), x.t)}${x.base ? `<button type="button" class="gadd" data-act="gr-add" data-w="${i}" data-pc="${xi}" aria-label="Add ${esc(x.base)} to my words" title="Add ${esc(x.base)} to my words">＋</button>` : pi >= 0 ? grPtAddBtn(r, pi) : ""}</span><span class="small">${esc(x.m)}</span>`;
       return pi >= 0 ? `<div class="gpc glink ${grStClass(r.points[pi].id)}">${inner}<button type="button" class="gpl" data-act="gr-pt" data-i="${pi}" title="Open the grammar point">${esc(pg ? pg.lv : "NL")} · grammar point ›</button></div>` : `<div class="gpc">${inner}</div>`; }).join("")}</div>` : ""}
     ${grLookupHtml(r, i)}
     ${!hasBase && !w.form && !hasPieces ? `<p class="small">This part is a single word, so there's nothing more to break down.</p>` : ""}</div>`;
 }
-function grChipsHtml(r) {   // every grammar point in the sentence as one row of chips, colored by your stage
-  if (!r.points.length) return "";
-  return `<div class="gchips">${r.points.map((p, pi) => { const g = p.id && grById[p.id];
-    return `<button type="button" class="gchip ${grStClass(p.id)}${gr.openPt === pi ? " gsel2" : ""}" data-act="gr-pt" data-i="${pi}" aria-expanded="${gr.openPt === pi}"><i>${esc(g ? grLvShort(g.lv) : "NL")}</i><span lang="ja">${esc(p.name)}</span></button>`; }).join("")}</div>`;
+function grVocabCards(r) {   // each real word in the sentence (whole parts and pieces), once, in sentence order
+  const out = [], seen = new Set();
+  r.words.forEach((W, w) => [null, ...(W.pieces || []).map((_, j) => j)].forEach(pc => { const wd = grWordAt(r, w, pc); if (!wd || seen.has(wd.base)) return; seen.add(wd.base); out.push({ w, pc: pc === null ? -1 : pc, wd }); }));
+  return out;
+}
+function grVCardHtml(r, x) {   // a word card like the Library's: on your list it shows your stage, otherwise "Not on list" with the dictionary's level
+  const { wd } = x, kanji = KRE.test(wd.base) ? wd.base : "", kana = kanji ? toHira(wd.kana || "") : wd.base, twin = grTwin({ kanji, hiragana: kana }) || (kanji ? null : grTwin({ kanji, hiragana: toHira(wd.base) }));
+  let n = twin ? vN(twin) : ""; if (!twin && DICT) { const e = grDictFind(wd.base, wd.kana); n = e ? (e[4] ? "N" + e[4] : dictLevel(e[0][0] || "", e[1][0] || "")) : ""; if (!/^N[1-5]$/.test(n || "")) n = ""; }
+  const st = twin ? vstage(twin) : 0, top = twin ? rowSurface(twin) : kanji || kana, rd = twin ? rowReading(twin) : kanji ? kana : "";
+  return `<button type="button" class="tile ptile ucard st-${VSTAGES[st][1]}${gr.openW === x.w ? " gsel2" : ""}" data-act="gr-word" data-i="${x.w}" aria-expanded="${gr.openW === x.w}"><span class="nchip kchip"><span class="kfull">Vocab</span><span class="kshort" aria-hidden="true">V</span></span>${n ? `<span class="nchip">${n}</span>` : ""}<span class="c${ucLong(top)}" lang="ja">${ucPn(top)}</span>${rd && rd !== top ? `<span class="s rd${ucLong(rd)}" lang="ja">${ucPn(rd)}</span>` : ""}<span class="s">${twin ? esc(VSTAGES[st][0]) : "Not on list"}</span></button>`;
+}
+function grChipsHtml(r) {   // the words and grammar points in the sentence as the standard cards, in sentence order, colored by your stage; grammar only with Points on
+  if (DICT === null) loadDict().then(() => { if (gr.res === r) grRedraw(); }).catch(() => null);
+  const vs = !gr.vcards ? [] : grVocabCards(r).map(x => ({ at: x.w * 100 + x.pc + 1, html: grVCardHtml(r, x) }));
+  const gs = gr.bars ? r.points.map((p, pi) => { const g = p.id && grById[p.id], on = g && grData.points[p.id], st = on ? grStage(p.id) : 0, pat = (g ? g.p : p.name).replace(/\s*[(（][^)）]*[)）]\s*/g, ""), n = g ? gN(p.id) || "NL" : "NL", l = grLocs(p)[0] || { w: 0, pc: null };
+    return { at: l.w * 100 + (l.pc === null || l.pc === undefined ? 0 : l.pc + 1) + 0.5, html: `<button type="button" class="tile ptile ucard st-${VSTAGES[st][1]}${gr.openPt === pi ? " gsel2" : ""}" data-act="gr-pt" data-i="${pi}" aria-expanded="${gr.openPt === pi}"><span class="nchip kchip"><span class="kfull">Grammar</span><span class="kshort" aria-hidden="true">G</span></span><span class="nchip">${esc(n)}</span><span class="c gc${ucLong(pat)}" lang="ja">${ucPn(pat)}</span><span class="s">${on ? esc(VSTAGES[st][0]) : "Not on list"}</span></button>` }; }) : [];
+  const all = [...vs, ...gs].sort((a, b) => a.at - b.at);
+  return all.length ? `<div class="tiles gchips gcards">${all.map(x => x.html).join("")}</div>` : "";
+}
+// ---- Breakdown: a grammar point's own entry (the ＋ in its drawer), like adding a word: stage, and this sentence as an example ----
+const grPtWord = p => { const l = grLocs(p)[0]; return l ? l.w : 0; };
+function grHasExampleG(id, plain) {   // this sentence is already among the point's examples: one you added here, or a saved sentence linked to it
+  const pt = grData.points[id], n = grExPlainNorm(plain); if (!pt || !n) return false;
+  return (pt.myEx || []).some(x => grExPlainNorm(x.ja) === n) || (pt.sents || []).some(sid => { const x = grData.sents.find(y => y.id === sid); return x && grExPlainNorm(x.ja) === n; });
+}
+function grGAddHtml(r, known) {
+  const G = gr.gadd, p = r.points[G.pi], g = p && p.id && grById[p.id]; if (!g) return "";
+  const onList = !!grData.points[g.id], sent = grSentenceFor(r, grPtWord(p));
+  const head = `<div class="gdhead"><button class="btn ghost sm back" data-act="gr-gaddback">‹ Back</button><b>${onList ? "On my grammar" : "Add to my grammar"}</b><button class="btn ghost sm gdx" data-act="gr-close" aria-label="Close">✕</button></div>`;
+  if (G.done) return `<div class="gdrawer">${head}<p class="notice ok" role="status">${esc(G.done)}</p></div>`;
+  const chip = `<p><span class="gchip ${grStClass(g.id)} big"><i>${esc(grLvShort(g.lv))}</i><span lang="ja">${esc(g.p)}</span></span> <span class="small">${esc(g.m)}</span></p>`, msg = G.msg ? `<p class="notice" role="status">${esc(G.msg)}</p>` : "";
+  if (onList) {   // the same controls as its row on the Grammar list
+    const st = grStage(g.id), has = grHasExampleG(g.id, sent.plain);
+    return `<div class="gdrawer">${head}${chip}<div class="ctl gactl"><select class="st st-${VSTAGES[st][1]}" data-gstage="${esc(g.id)}" aria-label="Stage for ${esc(g.p)}">${vstageOptions(st, 0)}</select><span class="badge gbadge">${esc(g.lv)}</span><span class="badge gbadge">${esc(g.cat)}</span></div>
+      <p class="small" lang="ja">${exRuby(sent.ja, known)}</p>${has ? `<p class="small">This sentence is already one of its examples.</p>` : `<div class="row"><button class="btn primary sm" data-act="gr-gaddex">＋ Add this sentence as an example</button></div>`}${msg}</div>`;
+  }
+  return `<div class="gdrawer gaddf">${head}${chip}
+    <div class="seg gaseg" role="group" aria-label="Start at">${grAddStages.map(([n, l]) => `<button class="${G.stage === n ? "on" : ""}" data-act="gr-gaddstage" data-n="${n}" aria-pressed="${G.stage === n}">${l}</button>`).join("")}</div>
+    <label class="gaex"><input type="checkbox" id="ga-gex" ${G.noEx ? "" : "checked"}> Add this sentence as an example: <span lang="ja">${exRuby(sent.ja, known)}</span></label>${msg}
+    <div class="row gctl"><button class="btn primary" data-act="gr-gaddgo">Add grammar point</button></div></div>`;
+}
+async function grGAddGo(exOnly) {
+  const G = gr.gadd, r = gr.res, p = G && r && r.points[G.pi], g = p && p.id && grById[p.id]; if (!g || !trackerDb) return;
+  const sent = grSentenceFor(r, grPtWord(p)), ex = { ja: sent.ja, en: sent.en, t: sent.t }, cur = grData.points[g.id];
+  try {
+    if (exOnly) {
+      if (grHasExampleG(g.id, sent.plain)) { G.msg = "This sentence is already one of its examples."; grRedraw(); return; }
+      await grPut(g.id, { myEx: [...(cur.myEx || []), ex] }); G.done = `Added this sentence to the examples for ${g.p}.`;
+    } else {
+      const c = document.getElementById("ga-gex"); if (c) G.noEx = !c.checked;
+      const n = G.stage || 1, doc = { stage: n, added: Date.now(), moved: Date.now(), sents: [], ...withMove({}, 0, n, {}, "manual"), ...(G.noEx ? {} : { myEx: [ex] }) };
+      await trackerDb.doc("grammar/" + g.id).set(doc); grData.points[g.id] = { ...doc, id: g.id };
+      G.done = `Added ${g.p} to your grammar at ${VSTAGES[n][0]}${G.noEx ? "" : ", with this sentence as an example"}.`;
+    }
+  } catch (e) { G.msg = "It couldn't be saved. Try again."; }
+  grRedraw();
 }
 function grPointDrawerHtml(r) {
   const p = r.points[gr.openPt]; if (!p) return "";
   const g = p.id && grById[p.id], onList = g && grData.points[p.id];
-  return `<div class="gdrawer" role="region" aria-label="Grammar point ${esc(p.name)}"><div class="gdhead"><span class="gchip ${grStClass(p.id)} big"><i>${esc(g ? grLvShort(g.lv) : "NL")}</i><span lang="ja">${esc(p.name)}</span></span>${g ? `<span class="gtag">${esc(g.cat)}</span>` : `<span class="gtag">Not on the list</span>`}<button class="btn ghost sm gdx" data-act="gr-close" aria-label="Close">✕</button></div>
+  return `<div class="gdrawer" role="region" aria-label="Grammar point ${esc(p.name)}"><div class="gdhead"><span class="gchip ${grStClass(p.id)} big"><i>${esc(g ? grLvShort(g.lv) : "NL")}</i><span lang="ja">${esc(p.name)}</span></span>${grSpk(grPointText(r, p).replace(/…/g, "、"), p.name)}${grPtAddBtn(r, gr.openPt)}${g ? `<span class="gtag">${esc(g.cat)}</span>` : `<span class="gtag">Not on the list</span>`}<button class="btn ghost sm gdx" data-act="gr-close" aria-label="Close">✕</button></div>
     ${g ? `<p class="small">${esc(g.m)}${g.f ? ` <span lang="ja">${esc(/^\(.*\)$/.test(g.f) ? g.f : "(" + g.f + ")")}</span>` : ""}</p>` : ""}
     <p class="small" lang="ja">In this sentence: ${esc(grPointText(r, p))}</p>
     ${p.why ? `<p>${esc(p.why)}</p>` : ""}
-    ${g ? `<p class="small">Your stage: ${onList ? esc(VSTAGES[grStage(p.id)][0]) : "not on your list yet"} · <button type="button" class="gtolist" data-act="gr-tolist" data-id="${esc(p.id)}">Grammar List ›</button></p>` : ""}</div>`;
+    ${g ? `<p class="small">Your stage: ${onList ? esc(VSTAGES[grStage(p.id)][0]) : "not on your list yet"} · <button type="button" class="gtolist" data-act="gr-tolist" data-id="${esc(p.id)}">Grammar List ›</button></p><div class="glook">${grGLinkRow(g)}</div>` : ""}</div>`;
 }
 const mineHead = () => `<div class="libhead"><h2 class="tdh" style="grid-column: 1 / -1">${typeof rv !== "undefined" && rv ? "Sentences Review" : "Sentences"}</h2>${grShelfSeg()}</div>`;
 const grShelfSeg = () => `<div class="seg libseg minesub" role="group" aria-label="Sentences">${[["break", "Breakdown"], ["saved", "Saved Sentences"]].map(([v, l]) => `<button class="${gr.tab === v ? "on" : ""}" data-act="gr-shelf" data-v="${v}" aria-pressed="${gr.tab === v}">${l}</button>`).join("")}</div>`;
@@ -5301,7 +5415,7 @@ function grSavedChipRows(s, stage) {   // stage: on a review card's back, eligib
   const pts = (s.points || []).length, voc = grSentVocab(s), og = grChipOpen.has(s.id + ":g"), ov = grChipOpen.has(s.id + ":v"), ok = grChipOpen.has(s.id + ":k");
   const kan = [...new Set([...String(s.ja || "")].filter(ch => /[\u4E00-\u9FFF]/.test(ch)))];   // each kanji in the sentence, once
   if (!pts && !voc.length && !kan.length) return "";
-  const tog = (k, label, n, on) => n ? `<button type="button" class="linkbtn quiet gstog" data-act="gr-chips" data-id="${esc(s.id)}" data-k="${k}" aria-expanded="${on}">${label} (${n}) <span class="fl${on ? " up" : ""}" aria-hidden="true">⌄</span></button>` : "";
+  const tog = (k, label, n, on) => n ? `<button type="button" class="linkbtn quiet gstog" data-act="gr-chips" data-id="${esc(s.id)}" data-k="${k}" aria-expanded="${on}"><span class="fl${on ? " up" : ""}" aria-hidden="true">▶</span>${label} (${n})</button>` : "";
   const kChips = () => `<div class="gchips">${kan.map(ch => { const row = (tracker.kanji || []).find(k => k.kanji === ch), it = byChar[ch], n = row ? vN(row) : "";
     const cls = row ? "gs-" + VSTAGES[vstage(row)][1] : it ? "gs-not-started" : "gsx", tip = (row ? VSTAGES[vstage(row)][0] : it ? "Not started" : "Not in the deck") + ((row && row.meaning) || (it && it.meaning) ? " · " + String((row && row.meaning) || it.meaning).split(";")[0] : "");
     return it ? `<button type="button" class="gchip ${cls}" data-act="gr-skopen" data-id="${esc(it.id)}" title="${esc(tip)}">${n ? `<i>${n}</i>` : ""}<span lang="ja">${esc(ch)}</span></button>` : `<span class="gchip ${cls}" title="${esc(tip)}">${n ? `<i>${n}</i>` : ""}<span lang="ja">${esc(ch)}</span></span>`; }).join("")}</div>`;
@@ -5442,9 +5556,12 @@ function grSavedRows(known) {
     ${s.en ? `<div class="small">${esc(grEnPlain(s.en))}</div>` : ""}${grSavedChipRows(s)}
     ${grShad && grShad.id === s.id ? grShadHtml(s, known) : `<button type="button" class="linkbtn quiet gshbtn" data-act="gr-shad" data-id="${esc(s.id)}">Shadow this sentence</button>`}</div>`).join("");
 }
+// Version: public.trial.github.edit. The last three count every requested change to Dev; Hermes takes Dev's number when changes are pushed; a GitHub push raises the third number and resets the last three.
+const APP_VERSION = "0.00.02.000";
+{ const vt = document.getElementById("vtag"); if (vt) vt.textContent = APP_VERSION; }
 function renderSettings() {
   view = "settings"; S = null;
-  app.innerHTML = `<div class="col">${libHead("Settings")}<div class="card"><p>Nothing here yet.</p></div></div>`;
+  app.innerHTML = `<div class="col">${libHead("Settings")}<div class="card"><p>Nothing here yet.</p></div><p class="small vernum">Version ${APP_VERSION}</p></div>`;
   syncNav(); window.scrollTo(0, 0);
 }
 // ---- Grammar activity: Input Hunting (same rules as Vocab Input Hunting) ----
@@ -5596,7 +5713,7 @@ function renderGrHunt(known) {
       <div class="card col ihin">
         <input type="hidden" id="cr-say" value="${esc(c.say)}">
         <p class="small" id="cr-part" style="margin:0;min-height:0"></p>
-        <p id="cr-heard" lang="ja" style="margin:0;font-size:19px;min-height:0">${esc(c.say)}</p>
+        <p id="cr-heard" lang="ja" hidden></p>
         <input class="txt" id="cr-type" aria-label="Type the sentence you found" type="text" lang="ja" value="${esc(c.typ)}" placeholder="Type in kana or romaji" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" ${dis}>
         ${c.note ? `<div class="notice" role="status">${esc(c.note)}</div>` : ""}
         <div class="ihact">${micOk ? `<button class="btn ghost micic" data-act="cr-mic" aria-label="${trMicOn ? "Stop speaking" : "Speak"}" title="Speak" aria-pressed="${trMicOn}" ${dis}>${crMicIcon(trMicOn)}</button>` : `<span></span>`}<div class="endrow"><span class="cnt">${c.pos + 1}/3 hunts</span><button class="btn primary" data-act="gr-ihcheck" ${dis}>${c.busy ? "Checking…" : "Check"}</button></div></div></div></div>`;
@@ -6195,20 +6312,21 @@ function renderGrammar() {
   if (gr.tab === "acts") { renderGrammarActs(); return; }
   if (gr.tab === "cards") gr.tab = "saved";   // the old Sentence Review Cards tab: reviews now run on Saved Sentences
   const r = gr.res, len = [...gr.text].length;
-  const saveBtn = !r ? "" : gr.savedId ? `<span class="btn ghost sm gsavebtn on" role="status" title="${esc(gr.saveMsg || "Saved")}">★ Saved</span>` : `<button class="btn ghost sm gsavebtn" data-act="gr-save" ${gr.saving || !trackerDb ? "disabled" : ""}>${gr.saving ? "Saving…" : "☆ Save"}</button>`;
+  const saveBtn = !r ? "" : gr.savedId ? `<span class="btn ghost sm gsavebtn on" role="status" title="${esc(gr.saveMsg || "Saved")}" aria-label="Saved">★<span class="gsvt"> Saved</span></span>` : `<button class="btn ghost sm gsavebtn" data-act="gr-save" ${gr.saving || !trackerDb ? "disabled" : ""}>${gr.saving ? "Saving…" : `☆<span class="gsvt"> Save</span>`}</button>`;
   app.innerHTML = `<div class="col gr">${mineHead()}
     <div class="card"><label for="gtext"><b>Paste a Japanese sentence</b></label>
       <textarea class="txt gtext" id="gtext" lang="ja" maxlength="${GR_MAX}" rows="3" placeholder="雨が降っていたので、家で映画を見てしまった。" ${gr.busy ? "disabled" : ""}>${esc(gr.text)}</textarea>
-      <div class="row gctl"><span class="small" id="gcount">${len}/${GR_MAX}</span>${gr.busy ? `<button class="btn ghost" data-act="gr-cancel">Cancel</button>` : ""}<button class="btn primary" data-act="gr-break" ${gr.busy || !gr.text.trim() ? "disabled" : ""}>${gr.busy ? "Breaking it down…" : "Break it down"}</button></div></div>
+      <div class="row gctl"><span class="small" id="gcount">${len}/${GR_MAX}</span>${gr.busy ? `<button class="btn ghost" data-act="gr-cancel">Cancel</button>` : `<button class="btn primary" data-act="gr-break" ${!gr.text.trim() ? "disabled" : ""}>Break it down</button>`}</div></div>
     ${(grData.bdq || []).length && !gr.busy ? `<div class="card col bdq"><b>From the browser extension</b>${grData.bdq.map(x => `<div class="bdqrow"><span lang="ja">${esc(x.ja)}</span><button class="btn ghost sm" data-act="gr-bdq-go" data-id="${esc(x.id)}">Break it down</button><button class="btn ghost sm bdqx" data-act="gr-bdq-del" data-id="${esc(x.id)}" aria-label="Remove" title="Remove">×</button></div>`).join("")}</div>` : ""}
     ${gr.busy ? `<div class="card">${waitBar(`Claude is breaking down your sentence… <span id="gelapsed">${Math.round((Date.now() - (gr.started || Date.now())) / 1000)}</span>s`)}</div>` : ""}
     ${gr.note ? `<p class="notice" role="status">${esc(gr.note)}</p>` : ""}
-    ${r ? `<div class="card"><div class="gbh gbhrow"><h3>Sentence Breakdown</h3>${grSpk(r.ja, "the sentence")}</div>${grSentenceHtml(r, known, true)}
+    ${r ? `<div class="card"><div class="gbh gbhrow"><h3>Sentence Breakdown</h3>${grSpk(r.ja, "the sentence")}</div>
+      <div class="gopts"><button class="gtog" data-act="gr-bars" aria-pressed="${gr.bars}"><i aria-hidden="true"></i>Grammar</button><button class="gtog" data-act="gr-vcards" aria-pressed="${gr.vcards}"><i aria-hidden="true"></i>Vocab</button><button class="gtog" data-act="gr-labels" aria-pressed="${gr.labels}"><i aria-hidden="true"></i>Labels</button>${saveBtn}</div>${grSentenceHtml(r, known, true)}
       ${r.lit ? `<p class="gen glit">${grEnHtml(r, r.lit)}</p>${r.en ? `<p class="gen gnat"><span class="small">Natural:</span> ${esc(r.en)}</p>` : ""}` : r.en ? `<p class="gen glit">${grEnHtml(r, r.en)}</p>` : ""}
       ${!r.match ? `<p class="small">The pieces didn't line up exactly with what you pasted, so check the breakdown against your sentence.</p>` : ""}
-      ${gr.bars ? grChipsHtml(r) : ""}
-      ${gr.add ? grAddHtml(r, known) : gr.openPt !== null && gr.openPt !== undefined ? grPointDrawerHtml(r) : grDrawerHtml(r, known)}
-      <div class="gopts"><button class="gtog" data-act="gr-bars" aria-pressed="${gr.bars}"><i aria-hidden="true"></i>Points</button><button class="gtog" data-act="gr-labels" aria-pressed="${gr.labels}"><i aria-hidden="true"></i>Labels</button>${saveBtn}</div></div>` : ""}
+      ${gr.add ? grAddHtml(r, known) : gr.gadd ? grGAddHtml(r, known) : gr.openPt !== null && gr.openPt !== undefined ? grPointDrawerHtml(r) : grDrawerHtml(r, known)}
+      ${grChipsHtml(r)}
+      </div>` : ""}
   </div>`;
   const ta = document.getElementById("gtext");
   if (ta) ta.addEventListener("input", () => { gr.text = ta.value.slice(0, GR_MAX); const c = document.getElementById("gcount"); if (c) c.textContent = [...gr.text].length + "/" + GR_MAX; const b = app.querySelector('[data-act="gr-break"]'); if (b && !gr.busy) b.disabled = !gr.text.trim(); });
@@ -6257,17 +6375,18 @@ function gexRuby(jp, at, known) {   // furigana like the vocab examples, with th
   return (out + plainRun(jp.slice(last))).replace(/<\/mark><mark>/g, "");
 }
 function grExamplesHtml(g, known) {
-  const p = grData.points[g.id], mine = (p && p.sents || []).map(sid => grData.sents.find(s => s.id === sid)).filter(Boolean);
+  const p = grData.points[g.id], mine = (p && p.sents || []).map(sid => grData.sents.find(s => s.id === sid)).filter(Boolean), myx = (p && Array.isArray(p.myEx) ? p.myEx : []).map((x, i) => ({ myx: x, i }));
   const spk = t => spkOk() ? `<button type="button" class="tspk" data-act="trk-spk" data-say="${esc(t)}" aria-label="Play this sentence" title="Play this sentence">${SPK_SVG}</button>` : "";
   const xs = gexFind(g);
   if (xs === null && GEX !== false && EXS !== false) loadGex().then(() => { if (gr.openP === g.id) grRefresh(); });
-  const items = [...mine.map(s => ({ mine: s })), ...(xs || [])], n = gexMore.get(g.id) || 5, shown = items.slice(0, n);
+  const items = [...myx, ...mine.map(s => ({ mine: s })), ...(xs || [])], n = gexMore.get(g.id) || 5, shown = items.slice(0, n);
+  const myxRow = ({ myx: x, i }) => `<div class="exs exmine"><div class="exj"><span lang="ja">${exRuby(x.ja, known)}</span>${spk(exPlain(x.ja))}<button type="button" class="exx" data-act="gr-gexdel" data-id="${esc(g.id)}" data-i="${i}" aria-label="Remove this sentence" title="Remove this sentence">✕</button></div>${x.en ? `<div class="small">${esc(grEnPlain(x.en))}</div>` : ""}<div class="small exsrc">Example from your sentence breakdown</div></div>`;   // same as a word's examples
   const mineRow = s => `<div class="gsrow gsmine"><span class="gstar" title="Your saved sentence" aria-label="Your saved sentence">★</span><div><button type="button" class="gslink" data-act="gr-open" data-id="${esc(s.id)}" lang="ja">${markupHtml((s.words || []).map(w => w.f).join("") || s.ja, known)}</button>${s.en ? `<div class="small">${esc(grEnPlain(s.en))}</div>` : ""}</div></div>`;
   const tatRow = x => `<div class="exs"><div class="exj"><span lang="ja">${gexRuby(x.jp, x.at, known)}</span>${spk(exPlain(x.jp))}</div><div class="small">${esc(x.en)}</div></div>`;
-  const firstTat = shown.findIndex(x => !x.mine);
+  const firstTat = shown.findIndex(x => !x.mine && !x.myx);
   const caution = GEX && GEX.c && GEX.c[g.id] ? `<p class="small gexwarn">${GEX.c[g.id] === "p" ? "Caution: particle examples are hard to filter, so some may use a different meaning." : "Caution: this point has more than one meaning, and examples are hard to filter, so some may use a different one."}</p>` : "";
   const head = xs && xs.length ? `<p class="small gexsrc">From Tatoeba (CC BY 2.0 FR)${xs.total > xs.length ? `: the best ${xs.length} of ${xs.total} sentences` : ""}.</p>${caution}` : "";
-  const body = shown.map((x, i) => (i === firstTat ? head : "") + (x.mine ? mineRow(x.mine) : tatRow(x))).join("");
+  const body = shown.map((x, i) => (i === firstTat ? head : "") + (x.myx ? myxRow(x) : x.mine ? mineRow(x.mine) : tatRow(x))).join("");
   const status = xs === null ? (GEX === false || EXS === false ? `<p class="small">Tatoeba examples couldn't be loaded.</p>` : waitBar("Loading Tatoeba examples…"))
     : !xs.length ? `<p class="small">No Tatoeba sentences use ${esc(gihForms(g)[0] || g.p)}.</p>` : "";
   const more = items.length > n ? `<button type="button" class="linkbtn small" data-act="gr-exmore" data-id="${esc(g.id)}">Show more (${items.length - n} left)</button>` : "";
@@ -6281,13 +6400,13 @@ function grListRows(known) { gtagSub();
   { const so = gr.sort || { k: "level", dir: 1 }, ord = new Map(GRAMMAR.map((g, n) => [g.id, n])), lvi = g => { const n = GR_LEVELS.indexOf(g.lv); return n < 0 ? 99 : n; };
     list = list.slice().sort((a, b) => ((so.k === "status" ? grStage(a.id) - grStage(b.id) : lvi(a) - lvi(b)) * so.dir) || (so.k === "status" ? lvi(a) - lvi(b) : 0) || (ord.get(a.id) - ord.get(b.id))); }
   if (!list.length) return `<p class="small">${gr.mine && !gr.q.trim() && gr.lv === "all" && gr.cat === "all" && gr.stage === "any" ? "Nothing on your list yet. Save a sentence from a breakdown, or switch Show to All points and set a stage on any point." : "No grammar points match."}</p>`;
-  return list.map(g => { const st = grStage(g.id), p = grData.points[g.id], ns = p && p.sents ? p.sents.length : 0, open = gr.openP === g.id;
+  return list.map(g => { const st = grStage(g.id), p = grData.points[g.id], ns = p ? (p.sents || []).length + (Array.isArray(p.myEx) ? p.myEx.length : 0) : 0, open = gr.openP === g.id;
     return crShell("grammar", "grammar/" + g.id, `gp-${esc(g.id)}`, esc(g.p), esc(g.m), `${esc(g.lv)} · ${esc(g.cat)}${g.custom ? " · yours" : g.edited ? " · edited" : ""}`, g.p.replace(/[〜~]/g, "").replace(/\s*\(.*?\)\s*/g, "").split("/")[0].trim(), () => gr.editing === g.id ? grEditHtml(g) : `<div class="trow tr2 gtrow"><div class="tl"><div>${g.f ? `<div class="gform small" lang="ja">Other forms: ${esc(g.f)}</div>` : ""}</div>
       <div class="ctl"><select class="st st-${VSTAGES[st][1]}" data-gstage="${esc(g.id)}" aria-label="Stage for ${esc(g.p)}">${vstageOptions(st, 0)}</select><span class="badge gbadge">${esc(g.lv)}</span><span class="badge gbadge">${esc(g.cat)}</span><select class="gtagsel" data-gtag="${esc(g.id)}" aria-label="Practice tag for ${esc(g.p)}" title="Which practice activity this point fits">${[["cz", "Cloze"], ["conj", "Verb Conjugator"], ["", "Neither"]].map(o => `<option value="${o[0]}" ${gTag(g.id) === o[0] ? "selected" : ""}>${o[1]}</option>`).join("")}</select><button class="btn ghost sm" data-act="gr-edit" data-id="${esc(g.id)}">Edit</button></div></div>
-      <div class="tr">${grRefLinks(g)}<div class="hist"><button class="histtog" data-act="gr-psents" data-id="${esc(g.id)}" aria-expanded="${open}">Examples ${ns ? `<i class="gscount" title="${ns} saved ${ns === 1 ? "sentence" : "sentences"}">★ ${ns}</i> ` : ""}<span class="fl${open ? " up" : ""}" aria-hidden="true">⌄</span></button>
+      <div class="tr">${grRefLinks(g)}<div class="hist"><button class="histtog" data-act="gr-psents" data-id="${esc(g.id)}" aria-expanded="${open}"><span class="fl${open ? " up" : ""}" aria-hidden="true">▶</span>Examples ${ns ? `<i class="gscount" title="${ns} saved ${ns === 1 ? "sentence" : "sentences"}">★ ${ns}</i> ` : ""}</button>
       ${open ? grExamplesHtml(g, known) : ""}</div>${p ? histHtml({ ...p, id: g.id }, false, "gr-hist", grHistOpen) : ""}</div></div>`); }).join("");
 }
-function grSortChips() { const so = gr.sort || { k: "level", dir: 1 }; return `<span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so.k === k ? "on" : ""}" data-act="gr-sort" data-k="${k}">${k === "status" ? "Status" : "Level"}${so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}`; }
+function grSortChips() { const so = gr.sort || { k: "level", dir: 1 }; return `<span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so.k === k ? "on" : ""}" data-act="gr-sort" data-k="${k}">${k === "status" ? "Stage" : "Level"}${so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}`; }
 function renderGrammarList(known) {
   app.innerHTML = `<div class="col gr">${libHead("Grammar")}
     ${gr.note ? `<p class="notice" role="status">${esc(gr.note)}</p>` : ""}
@@ -6398,19 +6517,25 @@ app.addEventListener("click", e => {
   else if (a === "gr-scheck") grSCheck();
   else if (a === "gr-add") { grOpenAdd(Number(b.dataset.w), Number(b.dataset.pc) < 0 ? null : Number(b.dataset.pc)); }
   else if (a === "gr-addback") { gr.add = null; grRedraw(); }
+  else if (a === "gr-ptadd") { gr.add = null; gr.gadd = { pi: Number(b.dataset.i), stage: 1, noEx: false }; grRedraw(); }
+  else if (a === "gr-gaddback") { gr.gadd = null; grRedraw(); }
+  else if (a === "gr-gaddstage") { const c = document.getElementById("ga-gex"); if (c) gr.gadd.noEx = !c.checked; gr.gadd.stage = Number(b.dataset.n); grRedraw(); }
+  else if (a === "gr-gaddgo" || a === "gr-gaddex") grGAddGo(a === "gr-gaddex");
+  else if (a === "gr-gexdel") { const id = b.dataset.id, pt = grData.points[id]; if (pt && trackerDb) grPut(id, { myEx: (pt.myEx || []).filter((_, i) => i !== Number(b.dataset.i)) }).then(grRefresh, () => {}); }
   else if (a === "gr-addstage") { grReadAddForm(); gr.add.stage = Number(b.dataset.n); grRedraw(); }
   else if (a === "gr-addgo") grAddGo();
   else if (a === "gr-addex") grAddEx(b.dataset.id);
   else if (a === "gr-say") ttsSay([b.dataset.t], { lang: "ja" });
   else if (a === "gr-labels") { gr.labels = !gr.labels; try { localStorage.setItem("gr-labels", gr.labels ? "on" : "off"); } catch (e) {} const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
+  else if (a === "gr-vcards") { gr.vcards = !gr.vcards; try { localStorage.setItem("gr-vcards", gr.vcards ? "on" : "off"); } catch (e) {} const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
   else if (a === "gr-bars") { gr.bars = !gr.bars; try { localStorage.setItem("gr-bars", gr.bars ? "on" : "off"); } catch (e) {} const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
   else if (a === "gr-cancel") { if (gr.ctl) gr.ctl.abort(); gr.ctl = null; gr.busy = false; renderGrammar(); }
   else if (a === "gr-save") grSave();
-  else if (a === "gr-word") { gr.add = null; const i = Number(b.dataset.i); gr.openW = gr.openW === i ? null : i; gr.openPt = null; const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
-  else if (a === "gr-pt") { gr.add = null; const i = Number(b.dataset.i); gr.openPt = gr.openPt === i && !b.classList.contains("glink") ? null : i; gr.openW = null; const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
+  else if (a === "gr-word") { gr.add = null; gr.gadd = null; const i = Number(b.dataset.i); gr.openW = gr.openW === i ? null : i; gr.openPt = null; const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); grShowDrawer(); }
+  else if (a === "gr-pt") { gr.add = null; gr.gadd = null; const i = Number(b.dataset.i); gr.openPt = gr.openPt === i && !b.classList.contains("glink") ? null : i; gr.openW = null; const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); grShowDrawer(); }
   else if (a === "gr-tolist") { const id = b.dataset.id; crOpen.add("grammar/" + id); gr.tab = "list"; gr.mine = !!grData.points[id]; gr.q = ""; gr.lv = grById[id] ? grById[id].lv : "all"; renderGrammar();
     const row = document.getElementById("gp-" + id); if (row) { row.scrollIntoView({ block: "center" }); row.classList.add("gflash"); setTimeout(() => row.classList.remove("gflash"), 1400); } }
-  else if (a === "gr-close") { gr.add = null; gr.openW = null; gr.openPt = null; const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
+  else if (a === "gr-close") { gr.add = null; gr.gadd = null; gr.openW = null; gr.openPt = null; const y = window.scrollY; renderGrammar(); window.scrollTo(0, y); }
   else if (a === "gr-open") grOpenSent(b.dataset.id);
   else if (a === "gr-exmore") { gexMore.set(b.dataset.id, (gexMore.get(b.dataset.id) || 5) + 10); grRefresh(); }
   else if (a === "gr-hist") { const id = b.dataset.id; if (grHistOpen.has(id)) grHistOpen.delete(id); else grHistOpen.add(id); grRefresh(); }
@@ -6492,9 +6617,9 @@ function tdActFor(x) {   // the band's default activity, or else the first one i
 function tdPracticeList() {   // every priority that has something, in order; the page shows the first two
   const now = Date.now(), cards = tdAllCards(), out = [], { last, n7 } = tdLastByAct();
   const usable = list => list.map(x => ({ ...x, act: tdActFor(x) })).filter(x => x.act);
-  // A. Max It: staged up twice in the last 7 days (net), so one more level still fits under the weekly limit; the one whose oldest level-up is nearest to dropping out of the week goes first
+  // A. Max It: leveled up twice in the last 7 days (two separate level-ups, net +2), so one more level still fits under the weekly limit; the one whose oldest level-up is nearest to dropping out of the week goes first
   const upT = r => Math.min(...(Array.isArray(r.moves) ? r.moves : []).filter(m => m && !FREE_SRC.has(m.s) && m.t > now - WEEK && m.to > m.f).map(m => m.t), now);
-  const mx = usable(cards.filter(x => x.stage < VMAX && (c => c.used === 2 && c.left === 1)(capInfo(x.r, now))).sort((a, b) => upT(a.r) - upT(b.r)));
+  const mx = usable(cards.filter(x => x.stage < VMAX && isMaxIt(x.r, now)).sort((a, b) => upT(a.r) - upT(b.r)));
   if (mx.length) out.push({ pri: "A", lead: mx[0], group: mx });  const stag = usable(cards.filter(x => x.stage < VMAX && x.last > 0 && now - x.last >= STUCK_MS).sort((a, b) => a.last - b.last));
   if (stag.length) out.push({ pri: "B", lead: stag[0], group: stag });
   const m = prCards("create").filter(x => !x.capped && x.stage === 9).map(x => ({ it: x.k === "g" ? itG(x.id) : itV(x.id), r: x.r, stage: 9, added: Number(x.r.added) || 0 })).sort((a, b) => a.added - b.added);
@@ -6654,7 +6779,7 @@ function syncNav() {
   mainnav.querySelector('[data-nav="trk"]').setAttribute("aria-selected", String(inDb));
   mainnav.querySelector('[data-nav="trk"]').disabled = !trackerDb;
 }
-document.getElementById("ie-toggle").addEventListener("click", () => { const ie = document.getElementById("impexp"), on = ie.classList.toggle("open"); document.getElementById("ie-toggle").setAttribute("aria-expanded", on); const ar = ie.querySelector(".ie-arr"); if (ar) ar.textContent = on ? "▾" : "▸"; });
+document.getElementById("ie-toggle").addEventListener("click", () => { const ie = document.getElementById("impexp"), on = ie.classList.toggle("open"); document.getElementById("ie-toggle").setAttribute("aria-expanded", on); const ar = ie.querySelector(".ie-arr"); if (ar) ar.textContent = on ? "▼" : "▶"; });
 document.getElementById("btn-export").addEventListener("click", () => trkExport());
 document.getElementById("btn-import").addEventListener("click", () => { const f = document.getElementById("trk-file"); f.value = ""; f.click(); });
 document.getElementById("trk-file").addEventListener("change", e => { const f = e.target.files && e.target.files[0]; if (f) trkImport(f); });
@@ -6733,11 +6858,13 @@ function navActsShow(stBtn, stage) {   // holding the Practice tab and sliding o
   m.hidden = false; m.style.top = ""; m.style.right = ""; m.style.bottom = (window.innerHeight - bar.top + 8) + "px";
   const w = m.offsetWidth; m.style.left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8) + "px";
 }
+// Hermes (no Dev Version title): the version number fills the empty spot next to Settings in the Library menu
+const navVer = nav => nav === "trk" && !document.getElementById("vtag") ? `<span class="npver" aria-hidden="true">Version ${esc(APP_VERSION)}</span>` : "";
 function navMenuShow(btn) {   // phones: above the tab bar
   const sub = navSubs(btn.dataset.nav); if (!sub) return false;
   const bar = btn.dataset.nav === "practice" || btn.dataset.nav === "mining", mine = btn.dataset.nav === "mining";   // Practice: holding its tab shows the Discovering / Studying / Learning bar, like the one on the Practice page
   const m = navPop(); m.className = "navpop" + (sub.grid ? " grid" : "") + (bar ? " subpop" : "") + (mine ? " minebar" : ""); navPress.items = sub.items;
-  m.innerHTML = sub.items.map((it, n) => npiHtml(bar && !mine ? { ...it, cls: "bd bd-" + String(it.go).slice(3) } : it, n)).join("");
+  m.innerHTML = sub.items.map((it, n) => npiHtml(bar && !mine ? { ...it, cls: "bd bd-" + String(it.go).slice(3) } : it, n)).join("") + navVer(btn.dataset.nav);
   const r = btn.getBoundingClientRect(), nb = mainnav.getBoundingClientRect();
   m.hidden = false; m.style.top = ""; m.style.bottom = bar ? (window.innerHeight - nb.top) + "px" : (window.innerHeight - nb.top + 8) + "px";
   const w = m.offsetWidth, left = bar ? 0 : sub.grid ? (window.innerWidth - w) / 2 : Math.min(Math.max(8, r.left + r.width / 2 - w / 2), window.innerWidth - w - 8);
@@ -6817,10 +6944,11 @@ mainnav.addEventListener("click", e => { if (navPress.eat) { e.stopImmediateProp
 // laptops: hover a tab (or focus it and press ↓) to drop its menu down
 const navHover = { open: null, close: null, nav: null };
 function navDrop(btn) {
+  if (navAllOpen() && !navPhone()) { navMenuHide(); return; }   // the all-tabs menu has priority: no tab dropdown while it's open (a hover timer can fire just after it opens)
   const sub = navSubs(btn.dataset.nav); if (!sub) { navMenuHide(); return; }
   const bar = btn.dataset.nav === "practice" || btn.dataset.nav === "mining", mine = btn.dataset.nav === "mining";   // like phones: these two show their sub nav bar, attached under the main bar
   navActsHide(); const m = navPop(); m.className = "navpop desk" + (sub.grid ? " grid" : "") + (bar ? " subpop" + (mine ? " minebar" : "") : ""); navPress.items = sub.items; navHover.nav = btn.dataset.nav;
-  m.innerHTML = sub.items.map((it, n) => npiHtml(bar && !mine ? { ...it, cls: "bd bd-" + String(it.go).slice(3) } : it, n)).join(""); m.hidden = false;
+  m.innerHTML = sub.items.map((it, n) => npiHtml(bar && !mine ? { ...it, cls: "bd bd-" + String(it.go).slice(3) } : it, n)).join("") + navVer(btn.dataset.nav); m.hidden = false;
   document.body.classList.toggle("deskpopbar", bar);
   const r = btn.getBoundingClientRect(), nb = mainnav.getBoundingClientRect(); m.style.bottom = "";
   if (bar) { m.style.top = (nb.bottom - 2) + "px"; m.style.left = nb.left + "px"; m.style.width = nb.width + "px"; }
@@ -6828,6 +6956,7 @@ function navDrop(btn) {
   document.querySelectorAll(".mainnav .pressing").forEach(b => b.classList.remove("pressing")); btn.classList.add("pressing");
 }
 mainnav.addEventListener("mouseover", e => {
+  if (!navPhone() && e.target.closest("#navall")) { clearTimeout(navHover.open); navHover.quiet = null; if (navHover.nav) navMenuHide(); return; }   // onto the all-tabs arrow: the open tab menu closes, and its tab stops showing as highlighted
   const b = e.target.closest("[data-nav]"); if (!b || navPhone() || navAllOpen()) return;
   if (navHover.quiet === b.dataset.nav) return; navHover.quiet = null;
   clearTimeout(navHover.close); if (navHover.nav === b.dataset.nav) return;
@@ -6886,7 +7015,8 @@ document.addEventListener("click", e => {   // a click on an activity in the des
 });
 // the ⌄ button: every tab's menu at once, staying open under the bar until you close it
 const navAllItems = {};
-const navAllOpen = () => { try { return localStorage.getItem("nav-all") === "on"; } catch (err) { return false; } };
+let navAllMem = false;   // used when this view has no localStorage
+const navAllOpen = () => { try { const v = localStorage.getItem("nav-all"); return v === null ? navAllMem : v === "on"; } catch (err) { return navAllMem; } };
 function navAllRender() {
   const p = document.getElementById("navall-panel"), t = document.getElementById("navall"); if (!p || !t) return;
   const on = navAllOpen() && !navPhone() && !mainnav.hidden; p.hidden = !on; t.setAttribute("aria-expanded", String(on)); t.classList.toggle("on", on);
@@ -6895,7 +7025,7 @@ function navAllRender() {
     const rows = sub ? sub.items.map((it, n) => k === "today" && it.href ? "" : npiHtml(it, n).replace('data-n=', `data-k="${k}" data-n=`)).join("") : "";
     return `<div class="nacol"><b>${esc(b.querySelector("span").textContent)}</b>${rows ? `<div class="${sub.grid ? "nagrid" : "nalist"}">${rows}</div>` : `<span class="small">Nothing yet</span>`}</div>`; }).join("");
 }
-document.getElementById("navall").addEventListener("click", () => { try { localStorage.setItem("nav-all", navAllOpen() ? "off" : "on"); } catch (err) {} navMenuHide(); navAllRender(); });
+document.getElementById("navall").addEventListener("click", () => { const on = !navAllOpen(); navAllMem = on; try { localStorage.setItem("nav-all", on ? "on" : "off"); } catch (err) {} clearTimeout(navHover.open); navMenuHide(); navAllRender(); });
 window.addEventListener("resize", navAllRender);
 
 app.addEventListener("click", e => { const b = e.target.closest && e.target.closest('[data-act="settings"]'); if (!b) return; renderSettings(); });
@@ -6920,34 +7050,6 @@ toTop.addEventListener("click", () => { const calm = window.matchMedia("(prefers
 
 syncNav();
 
-// ---- Website mode: outside Claude there is no cloud database, so this browser's storage stands in for it ----
-// Same calls the app makes on the cloud database (collection/doc, add/set/update/delete, onSnapshot), kept in localStorage.
-const LDB_KEY = "hermes-db.v1";
-function localDb() {
-  let docs = {};
-  try { docs = JSON.parse(localStorage.getItem(LDB_KEY) || "{}") || {}; } catch (e) { docs = {}; }
-  const subs = new Map();   // collection path -> Set of listeners
-  const parentOf = p => p.slice(0, p.lastIndexOf("/"));
-  const snapOf = col => ({ metadata: { fromCache: false }, docs: Object.keys(docs).filter(p => parentOf(p) === col).map(p => ({ id: p.slice(col.length + 1), exists: true, data: () => clone(docs[p]) })) });
-  const notify = col => { const s = subs.get(col); if (s) setTimeout(() => s.forEach(fn => { try { fn(snapOf(col)); } catch (e) { console.error(e); } }), 0); };
-  const persist = () => localStorage.setItem(LDB_KEY, JSON.stringify(docs));
-  const write = (p, v) => { if (v === undefined) delete docs[p]; else docs[p] = clone(v); persist(); notify(parentOf(p)); };
-  const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  const doc = p => ({ id: p.slice(p.lastIndexOf("/") + 1),
-    set: async v => write(p, v),
-    update: async v => write(p, Object.assign({}, docs[p] || {}, v)),
-    delete: async () => write(p, undefined) });
-  const collection = col => ({
-    doc: id => doc(col + "/" + id),
-    add: async v => { const id = newId(); write(col + "/" + id, v); return { id }; },
-    onSnapshot: (fn, err) => { if (!subs.has(col)) subs.set(col, new Set()); subs.get(col).add(fn); notify(col); return () => subs.get(col).delete(fn); } });
-  return { collection, doc };
-}
-const browserDownloads = { save: async ({ filename, data }) => {
-  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([data], { type: "application/json" })); a.download = filename;
-  document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-} };
-
 // ---- Boot: deck file, then cloud database (or this browser's storage) ----
 const LS_KEY = "kanji-steps.v3";
 function useLocal() {
@@ -6965,14 +7067,12 @@ async function boot() {
   } catch (e) { app.innerHTML = `<div class="notice">The card list could not be loaded. Reload the page to try again.</div>`; setSave("error"); return; }
   renderToday();
   try {
-    const inClaude = !!(window.claude && window.claude.use);
-    let siteDb = null; if (!inClaude) { try { siteDb = localDb(); localStorage.setItem(LDB_KEY + ".t", "1"); } catch (e) { siteDb = null; } }
-    if (inClaude || siteDb) {
-      const [db, user] = inClaude ? await Promise.all([window.claude.use("db"), window.claude.use("user")]) : [siteDb, { id: async () => "local" }];
+    if (window.claude && window.claude.use) {
+      const [db, user] = await Promise.all([window.claude.use("db"), window.claude.use("user")]);
       const uid = user ? await user.id() : null;
       if (db && uid) {
         const col = db.collection("data/users/" + uid);
-        store = { mode: inClaude ? "cloud" : "local", save: (id, rec) => col.doc(id).set(rec), remove: id => col.doc(id).delete(), saveCfg: o => col.doc("cfg-overrides").set(o), saveTrk: ids => col.doc("cfg-tracker").set({ sent: ids }), saveCust: o => col.doc("cfg-custom").set(o), saveChg: ids => col.doc("cfg-stagechanges").set({ ids }) };
+        store = { mode: "cloud", save: (id, rec) => col.doc(id).set(rec), remove: id => col.doc(id).delete(), saveCfg: o => col.doc("cfg-overrides").set(o), saveTrk: ids => col.doc("cfg-tracker").set({ sent: ids }), saveCust: o => col.doc("cfg-custom").set(o), saveChg: ids => col.doc("cfg-stagechanges").set({ ids }) };
         // Everything you add (vocab and kanji lists, activity rounds, your dictionary levels) lives in your own private space,
         // so anyone else who opens the app starts with a clean slate and can't see or change your data.
         const mine = "data/users/" + uid + "/my/";
@@ -6998,6 +7098,4 @@ async function boot() {
   useLocal();
 }
 boot();
-</script>
-
-</body></html>
+</script></body></html>
