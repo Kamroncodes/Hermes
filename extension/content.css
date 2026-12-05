@@ -1,0 +1,41 @@
+ruby.jls-ruby { ruby-position: over; }
+ruby.jls-ruby rt { font-size: 0.68em; line-height: 1; -moz-user-select: none; user-select: none; font-weight: normal; letter-spacing: 0; }
+html.jls-furi-off ruby.jls-ruby rt { display: none; }
+.jls-w { border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html.jls-hl.jls-hl-mastered   .jls-w[data-st="mastered"]   { background: rgba(154, 132, 196, 0.45); }
+html.jls-hl.jls-hl-learned    .jls-w[data-st="learned"]    { background: rgba(106, 147, 86, 0.42); }
+html.jls-hl.jls-hl-studying   .jls-w[data-st="studying"]   { background: rgba(196, 162, 53, 0.45); }
+html.jls-hl.jls-hl-discovered .jls-w[data-st="discovered"] { background: rgba(79, 114, 168, 0.40); }
+/* words not in the tracker at or below the JLPT goal (e.g. N3, N4, N5 for an N3 goal): red, switched on separately */
+html.jls-goal.jls-goal-1 .jls-w[data-jl="1"], html.jls-goal.jls-goal-1 .jls-w[data-jl="2"], html.jls-goal.jls-goal-1 .jls-w[data-jl="3"], html.jls-goal.jls-goal-1 .jls-w[data-jl="4"], html.jls-goal.jls-goal-1 .jls-w[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-2 .jls-w[data-jl="2"], html.jls-goal.jls-goal-2 .jls-w[data-jl="3"], html.jls-goal.jls-goal-2 .jls-w[data-jl="4"], html.jls-goal.jls-goal-2 .jls-w[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-3 .jls-w[data-jl="3"], html.jls-goal.jls-goal-3 .jls-w[data-jl="4"], html.jls-goal.jls-goal-3 .jls-w[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-4 .jls-w[data-jl="4"], html.jls-goal.jls-goal-4 .jls-w[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-5 .jls-w[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html:not(.jls-dict-off) .jls-w:hover { outline: 1px solid rgba(255, 170, 60, 0.95); background-color: rgba(255, 170, 60, 0.28) !important; border-radius: 3px; cursor: pointer; }
+
+/* ---- subtitle mode (Language Reactor's word spans) ---- */
+.jls-lw { position: relative; border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+html.jls-hl.jls-hl-mastered   .jls-lw[data-st="mastered"]   { background: rgba(154, 132, 196, 0.45); }
+html.jls-hl.jls-hl-learned    .jls-lw[data-st="learned"]    { background: rgba(106, 147, 86, 0.42); }
+html.jls-hl.jls-hl-studying   .jls-lw[data-st="studying"]   { background: rgba(196, 162, 53, 0.45); }
+html.jls-hl.jls-hl-discovered .jls-lw[data-st="discovered"] { background: rgba(79, 114, 168, 0.40); }
+html.jls-goal.jls-goal-1 .jls-lw[data-jl="1"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="2"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="3"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-1 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-2 .jls-lw[data-jl="2"], html.jls-goal.jls-goal-2 .jls-lw[data-jl="3"], html.jls-goal.jls-goal-2 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-2 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-3 .jls-lw[data-jl="3"], html.jls-goal.jls-goal-3 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-3 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-4 .jls-lw[data-jl="4"], html.jls-goal.jls-goal-4 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+html.jls-goal.jls-goal-5 .jls-lw[data-jl="5"] { background: rgba(244, 67, 54, 0.32); }
+/* Language Reactor's furigana stays only over words with a kanji you haven't learned */
+html:not(.jls-furi-off) .lln-word .translit.jls-known { visibility: hidden; }
+/* English for words you don't know: its own row under the subtitle line (switch in the badge) */
+.jls-glossrow { display: none; }
+html.jls-gloss .jls-glossrow { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 8px; margin: 4px auto 2px; max-width: 95%; font: 500 max(13px, 0.55em)/1.3 system-ui, sans-serif; color: #FFE9A8; text-shadow: 0 0 3px #000, 0 0 3px #000; pointer-events: none; }
+.jls-gc { background: rgba(0, 0, 0, 0.55); border-radius: 6px; padding: 1px 7px; white-space: nowrap; }
+.jls-gc b { color: #fff; font-weight: 700; margin-right: 3px; }
+
+/* queued for export: not "missing" any more */
+html .jls-w[data-q][data-jl], html .jls-lw[data-q][data-jl] { background: transparent !important; }
+
+/* ---- grammar bars: the points of Hermes' grammar index, drawn under the words like the Sentence Breakdown ---- */
+.jls-g { position: relative; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; }
+.jls-g.jls-gon { cursor: default; }
