@@ -2,6 +2,9 @@
 
 A Japanese study app: kana, kanji and vocabulary flashcards on a nine-step review ladder, plus a dictionary, grammar sentences, reading and practice activities.
 
+> [!NOTE]
+> **AI features don't work in this version yet.** The website and this repo don't have full AI integration. Features that ask Claude to write or check something (new practice sentences, sentence breakdowns, answer checking) only work when Hermes is opened as an artifact on claude.ai. On the website, and when you run it from this repo, those features show a note saying they're unavailable. Everything else, including flashcards, the dictionary, grammar, reading and saved progress, works normally.
+
 It is a single static page (`index.html`) with its data in JSON files next to it, so it runs on any static host, including GitHub Pages.
 
 The repo also holds a companion Chrome extension, **Japanese Study Reader**, in [`extension/`](extension/). See [Browser extension](#browser-extension) below.
@@ -21,7 +24,7 @@ The repo also holds a companion Chrome extension, **Japanese Study Reader**, in 
 
 On this website, everything you do (flashcard progress, your Library lists, Practice rounds, saved sentences) is saved in your own browser's local storage. It stays on that device and browser, and clearing site data erases it. Each visitor has their own separate data.
 
-Features that ask Claude to write or check something (new practice sentences, sentence breakdowns, answer checking) only work when Hermes is opened as an artifact on claude.ai; on the website they show a note saying so.
+AI features aren't available on the website yet. See the note at the top.
 
 ## Browser extension
 
