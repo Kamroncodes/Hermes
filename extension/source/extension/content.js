@@ -14,13 +14,16 @@
     hlMode: "stage",                                   // "stage": highlight by your study data; "jlpt": by JLPT level (chosen on the options page)
     lvOn: true, lvhl: { 5: true, 4: true, 3: true, 2: true, 1: true },
     scope: "article",                                  // "article": read only the page's article (Readability); "page": the whole page
-    glvhl: { 5: true, 4: true, 3: true, 2: true, 1: true, x: true }   // grammar bars by JLPT level (x = casual, Kansai, no level)
+    glvhl: { 5: true, 4: true, 3: true, 2: true, 1: true, x: true },  // grammar bars by JLPT level (x = casual, Kansai, no level)
+    // own Netflix subtitles (subtitles beta): mode, blur, auto-pause, speed, on-screen buttons
+    subView: "janew", subBlurJa: false, subBlurEn: false, subPause: false, subSpeed: 1, osbArrows: true, osbRepeat: true
   };
   const HL_KEYS = ["mastered", "learned", "studying", "discovered"];
   const merge = (s) => { const m = merge0(s); if (!m.highlight) for (const k of HL_KEYS) m.hl[k] = false; m.highlight = HL_KEYS.some(k => m.hl[k]); return m; };
   const merge0 = (s) => ({ ...DEFAULTS, ...(s || {}), hl: { ...DEFAULTS.hl, ...((s || {}).hl || {}) }, ghl: { ...DEFAULTS.ghl, ...((s || {}).ghl || {}) }, gram: (s || {}).gram !== false, secOpen: { ...DEFAULTS.secOpen, ...((s || {}).secOpen || {}) }, lvhl: { ...DEFAULTS.lvhl, ...((s || {}).lvhl || {}) }, glvhl: { ...DEFAULTS.glvhl, ...((s || {}).glvhl || {}) }, hlMode: (s || {}).hlMode === "jlpt" ? "jlpt" : "stage", scope: (s || {}).scope === "page" ? "page" : "article",
     knownFrom: Number.isInteger((s || {}).knownFrom) ? s.knownFrom : DEFAULTS.knownFrom, knownKanjiFrom: Number.isInteger((s || {}).knownKanjiFrom) ? s.knownKanjiFrom : DEFAULTS.knownKanjiFrom, goalLevel: [1, 2, 3, 4, 5].includes((s || {}).goalLevel) ? s.goalLevel : DEFAULTS.goalLevel,
-    disabledHosts: Array.isArray((s || {}).disabledHosts) ? s.disabledHosts.filter(h => typeof h === "string") : [] });
+    disabledHosts: Array.isArray((s || {}).disabledHosts) ? s.disabledHosts.filter(h => typeof h === "string") : [],
+    subView: ["ja", "jaen", "janew"].includes((s || {}).subView) ? s.subView : DEFAULTS.subView, subSpeed: [1, 0.9, 0.8].includes((s || {}).subSpeed) ? s.subSpeed : 1 });
 
   const meta = new WeakMap();   // word element -> {key, rd}; kept out of the page-visible DOM
   const JP = /[぀-ヿ㐀-鿿]/;
@@ -291,7 +294,7 @@
     if (!active) {
       if (!wantCheck || checks >= 80) return;
       wantCheck = false; checks++;
-      if (!document.body || !isJapanesePage()) return;
+      if (!document.body || NFON || !isJapanesePage()) return;
       findArticle();
       active = true; applyClasses(); idx = JLS.buildIndex(data); stats = JLS.newStats(); sents = []; sentCur = null; sentBlock = null;
       queue.push(document.body);
@@ -325,7 +328,7 @@
   let peek = null;             // opened by a click on a word from the pill or from nothing: { tab } to go back to when the card closes
   let siteOff = false;         // the reader is turned off on this site: the dock only offers to turn it back on
   let tab = "page";
-  const TABS = [["word", "Word"], ["page", "Page"], ["settings", "Settings"], ["record", "Record"]];
+  const TABS = window.JSR_NF ? [["word", "Word"], ["subs", "Subtitles"], ["settings", "Settings"], ["record", "Record"]] : [["word", "Word"], ["page", "Page"], ["settings", "Settings"], ["record", "Record"]];
   const SC = { mastered: "#9B7FE0", learned: "#2DB57A", studying: "#F2A51B", discovered: "#19A7CE", "not-started": "#A47B57", none: "#7D8388" };   // the app's stage colours; brown = not started, grey = not on your list
   const CODES = ["NS", "D1", "D2", "D3", "S1", "S2", "S3", "L1", "L2", "L3", "M"];
   function loadFont() {   // Zen Kaku Gothic New (English letters only, bundled); Japanese falls through to the computer's own font
@@ -374,6 +377,7 @@
     .bt{display:inline-flex;align-items:center;justify-content:center;gap:6px;font:700 12.5px/1.3 var(--f);border-radius:10px;padding:6px 10px;border:1px solid var(--line2);color:var(--ink);background:#000;cursor:pointer;margin:0}
     .bt:hover:not(:disabled){background:var(--soft)}.bt.pri{background:var(--tile);color:#08090A;border-color:var(--tile)}.bt.pri:hover:not(:disabled){background:#fff}
     .bt:disabled{opacity:.4;cursor:default}
+    .sgs{display:flex;gap:2px;background:var(--soft);border-radius:9px;padding:3px;margin-top:5px}.sg{flex:1 1 0;min-width:0;border:0;background:none;color:var(--muted);font:700 12.5px/1.3 var(--f);padding:5px 4px;border-radius:7px;cursor:pointer;margin:0}.sg:hover{color:var(--ink)}.sg.on{background:var(--tile);color:#08090A}
     .two{display:flex;gap:6px;margin-top:8px}.two .bt{flex:1 1 0;min-width:0}
     .full{width:100%;margin-top:10px}
     .add .bt{border-color:var(--c)}.add .bt::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--c);flex:none}
@@ -441,7 +445,7 @@
     else if (k.startsWith("glv.")) settings.glvhl[k.slice(4)] = e.target.checked;
     else if (k.startsWith("lv.")) settings.lvhl[k.slice(3)] = e.target.checked; else settings[k] = e.target.checked;
     settings.highlight = HL_KEYS.some(h => settings.hl[h]);
-    applyClasses(); save();
+    applyClasses(); save(); nfApply(); if (k.startsWith("osb")) nfShowBtns();
     if (k === "gram" || k.startsWith("ghl.") || k.startsWith("glv.")) gRestyle();
   }
   function onDockClick(e) {
@@ -459,6 +463,9 @@
     if (act === "rec-play") { recPlay(ai); return; }
     if (act === "rec-del") { recDel(ai); return; }
     if (act === "opts") { B.runtime.sendMessage({ type: "openOptions" }); return; }
+    if (act === "nfview") { settings.subView = actEl.dataset.v; save(); nfApply(); renderBadge(); return; }
+    if (act === "nfspeed") { settings.subSpeed = Number(actEl.dataset.v); save(); nfApply(); renderBadge(); return; }
+    if (act === "nfsave") { nfSave(); return; }
     if (act === "import") { B.runtime.sendMessage({ type: "openImport" }); return; }
     if (act === "play") playAudio();
     else if (act === "more") { const r = actEl.nextElementSibling; if (r) { r.hidden = !r.hidden; actEl.textContent = r.hidden ? "Show more ▾" : "Show less ▴"; } }
@@ -481,7 +488,7 @@
   function view() {
     if (peek) return "panel";
     if (siteOff) return forced ? "panel" : "hidden";
-    if (!forced && !(settings.badge && (phase !== "idle" || subMode))) return "hidden";
+    if (!forced && !(settings.badge && (phase !== "idle" || subMode || nf.active))) return "hidden";
     return settings.minimized ? "pill" : "panel";
   }
   const dockShown = () => !!host && host.style.display !== "none" && !shadow.getElementById("dock").hidden;
@@ -496,7 +503,7 @@
   function closePopup() {
     stopAudio();
     if (!peek) return;
-    const p = peek; peek = null; tab = p.tab === "word" ? (settings.tab || "page") : p.tab;
+    const p = peek; peek = null; tab = p.tab === "word" ? (settings.tab || (NFON ? "subs" : "page")) : p.tab;
     renderBadge();
   }
   async function siteSwitch(k, on) {
@@ -526,7 +533,7 @@
   // Page tab: sentences you can read on top, then Vocab and Grammar side by side, each with its total known (every occurrence)
   // over its unique known (each word or point once), and a bar of the unique ones by stage
   const pctOf = (a, b) => b ? Math.round(1000 * a / b) / 10 : 0;
-  function pageHtml() {
+  function pageHtml(episode) {
     if (phase === "error") return `<div class="box m">Reader error: ${esc(String(errorMsg))}</div>`;
     const s = summary, gs = gsum, ss = sSummarize();
     if (!s && !subMode) return phase === "idle" ? `<div class="m empty">No Japanese found on this page yet.</div>` : `<div class="m empty">Loading the dictionary…</div>`;
@@ -549,7 +556,7 @@
       gCol = `<div class="box col"><div class="ch">Grammar</div>${stat("Total known", gs.knownOcc, gs.totalOcc, "")}${stat("Unique", gs.knownUniq, gs.totalUniq, "")}${seg(parts, gs.totalUniq)}</div>`;
     }
     if (vCol || gCol) h += `<div class="cols">${vCol}${gCol}</div><div class="keyrow" style="margin-top:8px">${["mastered", "learned", "studying", "discovered", "not-started", "none"].filter(k => used.has(k)).map(k => `<span style="--c:${SC[k]}">${name[k]}</span>`).join("")}</div>`;
-    h += `<div class="m" style="margin-top:8px">${artState === "article" ? "Counting this article only. Menus, sidebars and links around it are left out." : artState === "none" ? "No article found, so this counts the whole page." : "Counting the whole page."} Change this in All options.</div>`;
+    if (!episode) h += `<div class="m" style="margin-top:8px">${artState === "article" ? "Counting this article only. Menus, sidebars and links around it are left out." : artState === "none" ? "No article found, so this counts the whole page." : "Counting the whole page."} Change this in All options.</div>`;
     return h;
   }
   function settingsHtml() {
@@ -563,6 +570,7 @@
       ${so.hl ? HL_KEYS.map(k => `<label class="row sub">${sw("hl." + k, settings.hl[k])}${dot(SC[k])}${G_NAME[k]}</label>`).join("") + `<label class="row sub">${sw("goalHl", settings.goalHl)}${dot(SC.none)}${GOAL_TXT()}</label>` : ""}`}
       <div class="row"><label class="row" style="padding:0">${sw("gram", settings.gram)}<b>Underline grammar</b></label>${fold("gram", settings.hlMode === "jlpt" ? 6 : G_BANDS.length)}</div>
       ${so.gram ? (settings.hlMode === "jlpt" ? ["5", "4", "3", "2", "1", "x"].map(n => `<label class="row sub">${sw("glv." + n, settings.glvhl[n] !== false, !settings.gram)}${dot(n === "x" ? "#7D8388" : GLV_COL(+n))}${n === "x" ? "Casual, Kansai, no level" : "N" + n}</label>`).join("") : G_BANDS.map(bd => `<label class="row sub">${sw("ghl." + bd, settings.ghl[bd] !== false, !settings.gram)}${dot(SC[bd])}${bd === "none" ? GOAL_TXT() : G_NAME[bd]}</label>`).join("")) : ""}
+      ${NFON ? `<div class="row"><b>On-screen buttons (Netflix)</b></div><label class="row sub">${sw("osbArrows", settings.osbArrows !== false)}‹ › Previous and next line</label><label class="row sub">${sw("osbRepeat", settings.osbRepeat !== false)}↻ Repeat line, and repeat at 80%</label><div class="m" style="padding-left:24px">Bottom left of the video. They show when you move the mouse.</div>` : ""}
       ${siteHtml()}</div>
       <div class="two"><button class="bt pri" data-act="import">Import</button><button class="bt" data-act="opts">All options</button></div>`;
   }
@@ -593,7 +601,7 @@
     tabs.innerHTML = TABS.map(([k, n]) => `<button role="tab" class="tab${tab === k ? " on" : ""}" aria-selected="${tab === k}" data-tab="${k}">${n}</button>`).join("");
     c.hidden = tab !== "word"; b.hidden = tab === "word";
     if (tab === "word") { if (!c.innerHTML) c.innerHTML = `<div class="m empty">Click a word on the page${settings.gram ? " (or the grammar bar under it)" : ""} to see its card here.${subMode ? " On subtitles, right-click a word." : ""}</div>`; return; }
-    b.innerHTML = (needReload ? RELOAD_BOX : "") + (tab === "page" ? pageHtml() : tab === "settings" ? settingsHtml() : recordHtml());
+    b.innerHTML = (needReload ? RELOAD_BOX : "") + (tab === "subs" ? subsHtml() : tab === "page" ? pageHtml() : tab === "settings" ? settingsHtml() : recordHtml());
   }
 
 
@@ -1081,6 +1089,265 @@
     queue();
   }
 
+
+  // ---- own subtitles on Netflix (subtitles beta). netflix.js reads Netflix's own Japanese and English subtitle files;
+  // each Japanese line is read here the same way as a page (kuromoji, furigana on unlearned kanji, stage colours, grammar bars),
+  // ahead of time, so a line is ready the moment it is due. Netflix's own subtitles are hidden while ours show.
+  // Modes: "ja" Japanese only, "jaen" Japanese + English line, "janew" Japanese + English for the words you don't know.
+  // Hover a blurred line: it shows (never with English). Hover a word longer on an unblurred line: just that word's English.
+  // Click a word: its card in the dock, as on pages. On-screen buttons (bottom left, shown while the mouse moves): previous line,
+  // repeat line, repeat line at 80%, next line.
+  const NFON = !!window.JSR_NF;
+  const NF_SLOW = 0.8, NF_SPEEDS = [1, 0.9, 0.8], NF_NOTE_MS = 30000, NF_TIP_MS = 700, NF_BTN_MS = 2000;
+  const nf = { prep: new Map(), gl: new Map(), movieId: "", busy: false, cur: -2, sig: "", el: null, ja: null, en: null, chips: null, note: null, btns: null, tip: null,
+    noteUntil: 0, noteText: "", seeking: false, wantPlay: false, seekTimer: null, slowEnd: -1, pausedAt: -1, btnTimer: null, tipTimer: null, active: false, total: 0 };
+  const nfCues = () => (window.JSR_NF && window.JSR_NF.cues) || { ja: [], en: [] };
+  const nfVideo = () => document.querySelector("video");
+  function nfIndexAt(t) {   // the Japanese line showing at time t, or -1
+    const a = nfCues().ja; let lo = 0, hi = a.length - 1;
+    while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m].end <= t) lo = m + 1; else if (a[m].start > t) hi = m - 1; else return m; }
+    return -1;
+  }
+  function nfLastBefore(t) { const a = nfCues().ja; let r = -1; for (let i = 0; i < a.length && a[i].start <= t; i++) r = i; return r; }
+  const nfCk = (key, rd, sf) => key + "|" + rd + "|" + sf;
+
+  // where the names and labels in （） are, so they get no English and no level colour
+  const nfParen = text => [...text.matchAll(PAREN)].map(m => [m.index, m.index + m[0].length]);
+  // read a batch of lines: tokens, words, grammar, and the English of every word (for the chips and the hover label)
+  async function nfPrepBatch(ids) {
+    const cues = nfCues().ja, mid = nf.movieId, texts = [], at = [];
+    for (const i of ids) cues[i].text.split("\n").forEach(r => { texts.push(r); at.push(i); });
+    let res = null; try { res = await B.runtime.sendMessage({ type: "tokenize", texts }); } catch (e) {}
+    if (!res || !res.ok || nf.movieId !== mid) return false;
+    if (!idx) idx = JLS.buildIndex(data);
+    const kanjiKnown = ch => { const g = idx.kanji.get(ch); return g !== undefined && g >= settings.knownKanjiFrom; };
+    const rows = new Map(), ask = new Map(), lineSent = new Map();
+    texts.forEach((text, k) => {
+      const toks = res.out[k], { segs, counted } = JLS.analyze(toks, idx, kanjiKnown, null), paren = nfParen(text);
+      let occs = [];
+      if (self.JLSG) { let st = 0; const T = toks.map(t => { const o = { s: t.s, b: t.b, p: t.p, p1: t.d, p2: t.e, cf: t.c, r: t.r || "", st }; st += t.s.length; return o; }); try { occs = JLSG.find(T, text).filter(o => !paren.some(([x, y]) => o.segs[0][0] >= x && o.segs[0][1] <= y)); } catch (e) { occs = []; } }
+      for (const s of segs) if (s.k === "w" && s.key) { const sf = s.parts.map(p => p.t).join(""), ck = nfCk(s.key, s.rd || "", sf); if (!nf.gl.has(ck)) ask.set(ck, { key: s.key, rd: s.rd || "", sf }); }
+      if (!rows.has(at[k])) rows.set(at[k], []);
+      rows.get(at[k]).push({ text, segs, occs, paren });
+      // the episode's numbers, as for a page: words (names in （） left out) and grammar points; one subtitle line = one sentence
+      let off = 0; const tst = toks.map(t => { const a = off; off += t.s.length; return a; });
+      const cnt = counted.filter(c => !paren.some(([x, y]) => tst[c.at] >= x && tst[c.at] < y));
+      JLS.addCounted(stats, cnt);
+      for (const o of occs) { gstats.occ++; gstats.all.push(o.id); if (!gstats.uniq.has(o.id)) gstats.uniq.set(o.id, 1); }
+      const sn = lineSent.get(at[k]) || { w: [], g: [] }; lineSent.set(at[k], sn);
+      sn.w.push(...cnt.map(c => Number.isInteger(c.sg) ? c.sg : -1)); sn.g.push(...occs.map(o => o.id));
+    });
+    if (ask.size) {
+      const items = [...ask.values()];
+      let r2 = null; try { r2 = await B.runtime.sendMessage({ type: "info", items }); } catch (e) {}
+      if (r2 && r2.ok) [...ask.keys()].forEach((ck, i) => nf.gl.set(ck, r2.out[i] || null));
+    }
+    if (nf.movieId !== mid) return false;
+    for (const [i, r] of rows) nf.prep.set(i, r);
+    for (const sn of lineSent.values()) if (sn.w.length || sn.g.length) sents.push(sn);
+    summary = JLS.summarize(stats, settings.knownFrom); gsum = gSummarize();
+    return true;
+  }
+  // read every line, starting from where the video is now, so the next lines are always ready first
+  async function nfPrepare() {
+    if (nf.busy) return; nf.busy = true;
+    try {
+      const cues = nfCues().ja;
+      while (nf.prep.size < cues.length) {
+        const v = nfVideo(), from = Math.max(0, v ? nfLastBefore(v.currentTime) : 0), ids = [];
+        for (let i = from; i < cues.length && ids.length < 40; i++) if (!nf.prep.has(i)) ids.push(i);
+        for (let i = 0; i < from && ids.length < 40; i++) if (!nf.prep.has(i)) ids.push(i);
+        if (!ids.length) break;
+        if (!await nfPrepBatch(ids)) break;
+        nf.sig = ""; renderBadge();
+        await tick();
+      }
+    } finally { nf.busy = false; }
+  }
+
+  function nfEnsure() {
+    if (nf.el) return;
+    const el = nf.el = document.createElement("div"); el.className = "jls-skip jsr-nf"; el.setAttribute("translate", "no");
+    el.innerHTML = `<div class="jsr-subs"><div class="jsr-ja" lang="ja"></div><div class="jsr-chips"></div><div class="jsr-en"></div><div class="jsr-note" hidden></div></div>
+      <div class="jsr-btns" hidden><button data-nf="prev" title="Previous line" aria-label="Previous line"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><button data-nf="rep" title="Repeat line" aria-label="Repeat line"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg></button><button data-nf="slow" class="slow" title="Repeat line at 80%" aria-label="Repeat line at 80% speed"><svg viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9"/><path d="M20 4v5h-5"/></svg><b>80%</b></button><button data-nf="next" title="Next line" aria-label="Next line"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
+      <div class="jsr-tip" hidden></div>`;
+    nf.ja = el.querySelector(".jsr-ja"); nf.en = el.querySelector(".jsr-en"); nf.chips = el.querySelector(".jsr-chips"); nf.note = el.querySelector(".jsr-note"); nf.btns = el.querySelector(".jsr-btns"); nf.tip = el.querySelector(".jsr-tip");
+    // keep clicks on our subtitles and buttons away from Netflix's player (which would pause or play)
+    for (const ev of ["click", "dblclick", "mousedown", "mouseup", "pointerdown", "pointerup"]) el.addEventListener(ev, e => e.stopPropagation());
+    nf.btns.addEventListener("click", e => { const b = e.target.closest("[data-nf]"); if (!b) return; const a = b.dataset.nf; nfJump(a === "prev" ? -1 : a === "next" ? 1 : 0, a === "slow"); nfShowBtns(); });
+    nf.ja.addEventListener("mouseover", e => {
+      const w = e.target.closest && e.target.closest(".jls-w"); clearTimeout(nf.tipTimer); nf.tip.hidden = true;
+      if (!w || settings.subBlurJa) return;              // a blurred line: hover only shows it, never with English
+      nf.tipTimer = setTimeout(() => nfTip(w), NF_TIP_MS);
+    });
+    nf.ja.addEventListener("mouseleave", () => { clearTimeout(nf.tipTimer); nf.tip.hidden = true; });
+    // clicking a word or a grammar bar opens its card: pause the video so the line stays while you read it
+    nf.ja.addEventListener("pointerdown", e => { if (e.button !== 0 || !e.target.closest || !e.target.closest(".jls-w, .jls-g")) return; const v = nfVideo(); if (v && !v.paused) v.pause(); });
+    nfPlace();
+  }
+  const nfPlace = () => { const t = document.fullscreenElement || document.documentElement; if (nf.el && nf.el.parentNode !== t) try { t.appendChild(nf.el); } catch (e) {} };
+  function nfTip(w) {
+    const m = meta.get(w); if (!m || !w.isConnected) return;
+    const inf = nf.gl.get(nfCk(m.key, m.rd || "", m.sf || "")); if (!inf || !inf.g || w.dataset.pn) return;
+    nf.tip.textContent = inf.g; nf.tip.hidden = false;
+    const r = w.getBoundingClientRect(), tr = nf.tip.getBoundingClientRect();
+    nf.tip.style.left = Math.max(6, Math.min(innerWidth - tr.width - 6, r.left + r.width / 2 - tr.width / 2)) + "px";
+    nf.tip.style.top = Math.max(6, r.top - tr.height - 6) + "px";
+  }
+  function nfShowBtns() {
+    if (!nf.btns) return;
+    const arrows = settings.osbArrows !== false, rep = settings.osbRepeat !== false;
+    nf.btns.querySelector('[data-nf="prev"]').hidden = nf.btns.querySelector('[data-nf="next"]').hidden = !arrows;
+    nf.btns.querySelector('[data-nf="rep"]').hidden = nf.btns.querySelector('[data-nf="slow"]').hidden = !rep;
+    nf.btns.hidden = !(arrows || rep) || !nfCues().ja.length;
+    clearTimeout(nf.btnTimer); nf.btnTimer = setTimeout(() => { if (!nf.btns.matches(":hover")) nf.btns.hidden = true; else nfShowBtns(); }, NF_BTN_MS);
+  }
+
+  // draw one Japanese line from its prepared reading
+  function nfDrawJa(i) {
+    nf.ja.textContent = ""; nf.chips.textContent = ""; nf.tip.hidden = true;
+    if (i < 0) return;
+    const cue = nfCues().ja[i], rows = nf.prep.get(i);
+    if (!rows) { for (const r of cue.text.split("\n")) { const d = document.createElement("div"); d.className = "jsr-row"; d.textContent = r; nf.ja.appendChild(d); } nfPrepare(); return; }
+    const chips = [];
+    for (const row of rows) {
+      const d = document.createElement("div"); d.className = "jsr-row"; nf.ja.appendChild(d);
+      const tn = document.createTextNode(row.text); seen.add(tn); d.appendChild(tn);
+      render(tn, row.segs, row.occs);
+      // offsets of each word in the row's text (furigana left out), for the （） names
+      let pos = 0;
+      const walk = n => { for (const c of n.childNodes) { if (c.nodeType === 3) pos += c.nodeValue.length; else if (c.nodeType === 1 && c.tagName !== "RT" && c.tagName !== "RP") { const a = pos; walk(c); if (c.classList.contains("jls-w")) nfWord(c, a, pos, row, chips); } } };
+      walk(d);
+    }
+    for (const [k, g] of chips) { const c = document.createElement("span"); c.className = "jsr-chip"; const b = document.createElement("b"); b.lang = "ja"; b.textContent = k; c.append(b, " " + g); nf.chips.appendChild(c); }
+  }
+  function nfWord(w, a, b, row, chips) {
+    w.classList.add("jls-lw");                             // the subtitle colours (a lighter blue on video)
+    const m = meta.get(w); if (!m) return;
+    if (row.paren.some(([x, y]) => a >= x && b <= y)) { w.dataset.pn = "1"; delete w.dataset.jl; return; }
+    const inf = nf.gl.get(nfCk(m.key, m.rd || "", m.sf || "")); if (!inf || inf.f || !inf.g) return;
+    const known = w.dataset.st && (idx.stg.get(m.key) || 0) >= settings.knownFrom;
+    const label = inf.x && m.sf ? m.sf : m.key;            // the dictionary form, as on Language Reactor subtitles
+    if (!known && !chips.some(x => x[0] === label)) chips.push([label, inf.g]);
+  }
+  function nfDrawEn(i, t) {
+    const en = nfCues().en; let txt = "";
+    if (en.length) {
+      if (i >= 0) { const c = nfCues().ja[i]; txt = en.filter(e => Math.min(e.end, c.end) - Math.max(e.start, c.start) > 0.15).map(e => e.text).join("\n"); }
+      else { const e = en.find(e => e.start <= t && e.end > t); txt = e ? e.text : ""; }
+    }
+    if (nf.en.textContent !== txt) nf.en.textContent = txt;
+  }
+  function nfApply() {   // settings changed: classes, speed, redraw
+    if (!nf.el) return;
+    const mode = settings.subView, c = nf.el.classList;
+    c.toggle("jsr-bj", !!settings.subBlurJa); c.toggle("jsr-be", !!settings.subBlurEn);
+    c.toggle("jsr-m-en", mode === "jaen"); c.toggle("jsr-m-new", mode === "janew");
+    nfRate(); nf.cur = -2;
+  }
+  function nfRate() { const v = nfVideo(); if (!v) return; const r = nf.slowEnd >= 0 ? NF_SLOW : settings.subSpeed; if (Math.abs(v.playbackRate - r) > 0.001) v.playbackRate = r; }
+  // previous / repeat / next line (Netflix's own player seeks, through nf-hook.js)
+  function nfJump(dir, slow) {
+    const v = nfVideo(), a = nfCues().ja; if (!v || !a.length) return;
+    const t = v.currentTime, i = nfIndexAt(t);
+    let j;
+    if (dir === 0) j = i >= 0 ? i : nfLastBefore(t);
+    else if (dir < 0) j = i >= 0 ? i - 1 : nfLastBefore(t);
+    else { j = a.findIndex(c => c.start > t + 0.05); }
+    if (j < 0 || j >= a.length) return;
+    nf.pausedAt = -1; nf.slowEnd = slow ? a[j].end : -1;
+    nfSeeking(true, v.paused);
+    window.JSR_NF.seek(Math.max(0, a[j].start - 0.05));
+    nfRate();
+  }
+  // a jump is under way until the video reports it has moved (Netflix seeks asynchronously): no auto-pause or speed reset meanwhile
+  function nfSeeking(on, play) {
+    clearTimeout(nf.seekTimer);
+    if (on) { nf.seeking = true; nf.wantPlay = !!play; nf.seekTimer = setTimeout(() => nfSeeking(false), 1500); return; }
+    if (!nf.seeking) return;
+    nf.seeking = false; nf.pausedAt = -1;
+    const v = nfVideo(); if (nf.wantPlay && v && v.paused) { try { const r = v.play(); if (r && r.catch) r.catch(() => {}); } catch (e) {} }
+    nf.wantPlay = false;
+  }
+  // Netflix's control bar (progress line, buttons): while it shows, the subtitles, our buttons and the dock's pill sit just above it
+  const NF_BAR = '[data-uia="controls-standard"] .watch-video--bottom-controls-container, .watch-video--bottom-controls-container, [data-uia="controls-standard"]';
+  let nfLift = -1, nfLiftAt = 0;
+  function nfAvoidBar() {
+    const now = performance.now(); if (now - nfLiftAt < 200) return; nfLiftAt = now;
+    let lift = 0;
+    for (const b of document.querySelectorAll(NF_BAR)) {
+      const r = b.getBoundingClientRect(), cs = getComputedStyle(b);
+      if (r.height > 0 && r.top < innerHeight && cs.visibility !== "hidden" && +cs.opacity > 0.05) { lift = Math.max(lift, innerHeight - r.top); }
+    }
+    // the pill moves up too; the open dock stays in its corner
+    if (host) { const hb = lift && view() === "pill" ? Math.round(lift + 10) + "px" : "12px"; if (host.style.bottom !== hb) host.style.bottom = hb; }
+    if (lift === nfLift) return; nfLift = lift;
+    const sub = nf.el.querySelector(".jsr-subs");
+    sub.style.bottom = lift ? `calc(${Math.round(lift)}px + 3vh)` : "";
+    nf.btns.style.bottom = lift ? `calc(${Math.round(lift)}px + 3vh)` : "";
+  }
+  function nfFrame() {
+    requestAnimationFrame(nfFrame);
+    const a = nfCues().ja, v = nfVideo();
+    if (!v || !nf.el) return;
+    nfAvoidBar();
+    const t = v.currentTime, i = a.length ? nfIndexAt(t) : -1;
+    if (!nf.seeking && nf.slowEnd >= 0 && (t >= nf.slowEnd || t < nf.slowEnd - 60)) { nf.slowEnd = -1; nfRate(); }
+    if (settings.subPause && !nf.seeking && i >= 0 && !v.paused && t >= a[i].end - 0.15 && nf.pausedAt !== i) { nf.pausedAt = i; v.pause(); }
+    const sig = i + ":" + (i >= 0 && nf.prep.has(i));
+    if (sig !== nf.sig || i !== nf.cur) { nf.sig = sig; nf.cur = i; nfDrawJa(i); }
+    if (settings.subView === "jaen") nfDrawEn(i, t);
+    const showNote = Date.now() < nf.noteUntil;
+    if (nf.note.hidden === showNote) { nf.note.hidden = !showNote; nf.note.textContent = nf.noteText; }
+  }
+  function nfOnTracks() {
+    const N = window.JSR_NF, a = N.cues.ja;
+    if (!idx) idx = JLS.buildIndex(data);
+    stats = JLS.newStats(); summary = null; gstats = { uniq: new Map(), occ: 0, all: [] }; gsum = null; sents = []; sentCur = null; sentBlock = null;
+    nf.movieId = N.movieId; nf.prep = new Map(); nf.cur = -2; nf.sig = ""; nf.slowEnd = -1; nf.pausedAt = -1; nf.total = a.length;
+    nfEnsure(); nfApply();
+    nf.active = a.length > 0;
+    document.documentElement.classList.toggle("jsr-nf-on", nf.active);   // hides Netflix's own subtitles
+    const miss = !a.length ? "Japanese subtitles: none available" : (settings.subView !== "ja" && !N.cues.en.length) ? "English subtitles: none available" : "";
+    nf.noteText = miss; nf.noteUntil = miss ? Date.now() + NF_NOTE_MS : 0;
+    if (nf.active && !idx) idx = JLS.buildIndex(data);
+    if (nf.active) { if (tab === "page") tab = "subs"; nfPrepare(); }
+    renderBadge();
+  }
+  function nfSave() {
+    const N = window.JSR_NF; if (!N) return;
+    const t = document.querySelector('[data-uia="video-title"]'), name = ((t && t.textContent) || "netflix-" + N.movieId).replace(/[\\/:*?"<>|]+/g, " ").replace(/\s+/g, " ").trim();
+    for (const lang of ["ja", "en"]) {
+      if (!N.cues[lang].length) continue;
+      // a data: link, so the browser keeps the file name (a blob: link made here can lose it in Chrome)
+      const a = document.createElement("a"); a.href = "data:application/x-subrip;charset=utf-8," + encodeURIComponent("\ufeff" + N.toSrt(lang)); a.download = `${name}.${lang}.srt`;
+      document.documentElement.appendChild(a); a.click(); a.remove();
+    }
+  }
+  function subsHtml() {
+    const N = window.JSR_NF, c = nfCues(), segBtn = (act, v, cur, label) => `<button class="sg${cur ? " on" : ""}" data-act="${act}" data-v="${v}">${label}</button>`;
+    const tr = (lang, name) => { const t = N && N.chosen && N.chosen[lang]; return t ? `${name}: ${esc(t.label)} (${c[lang].length} lines)` : `${name}: none available`; };
+    let h = (summary || gsum) ? pageHtml(true) + `<div class="m" style="margin-top:6px">Whole episode${nf.prep.size < c.ja.length ? `, still reading (${nf.prep.size} / ${c.ja.length} lines)` : ""}. Each subtitle line counts as one sentence.</div>` : "";
+    h += `<div class="box"><div class="m">Show</div><div class="sgs">${segBtn("nfview", "ja", settings.subView === "ja", "Japanese")}${segBtn("nfview", "jaen", settings.subView === "jaen", "+ English")}${segBtn("nfview", "janew", settings.subView === "janew", "+ new words")}</div></div>
+      <div class="box"><div class="m">Blur until you hover</div><label class="row">${sw("subBlurJa", settings.subBlurJa)}Japanese</label><label class="row">${sw("subBlurEn", settings.subBlurEn)}English</label></div>
+      <div class="box"><div class="m">Playing</div><label class="row">${sw("subPause", settings.subPause)}Pause at the end of each line</label>
+      <div class="row">Speed<span class="sgs" style="margin-left:auto;width:160px">${NF_SPEEDS.map(s => segBtn("nfspeed", s, settings.subSpeed === s, Math.round(s * 100) + "%")).join("")}</span></div></div>`;
+    if (!N || !N.movieId) return h + `<div class="box m">Start an episode to load its subtitles.</div>`;
+    const ready = nf.prep.size, tot = c.ja.length;
+    h += `<div class="box"><div class="m">This episode</div><div class="m">${tr("ja", "Japanese")} · ${tr("en", "English")}</div>${tot && ready < tot ? `<div class="m">Reading the lines… ${ready} / ${tot}</div>` : ""}
+      ${tot || c.en.length ? `<button class="bt full" data-act="nfsave">⤓ Save subtitle file (.srt)</button>` : ""}</div>`;
+    return h;
+  }
+  function nfStart() {
+    window.addEventListener("jsr-nf", e => { if (e.detail && e.detail.what === "tracks") nfOnTracks(); });
+    if (window.JSR_NF.cues.ja.length || window.JSR_NF.cues.en.length) nfOnTracks();
+    document.addEventListener("mousemove", () => { if (nf.el && nf.active) nfShowBtns(); }, true);
+    document.addEventListener("fullscreenchange", nfPlace);
+    const v0 = () => { const v = nfVideo(); if (v && !v.__jsrRate) { v.__jsrRate = true; for (const ev of ["playing", "seeked", "ratechange"]) v.addEventListener(ev, () => { if (ev === "seeked") nfSeeking(false); nfRate(); }); } };
+    setInterval(v0, 1000);
+    requestAnimationFrame(nfFrame);
+  }
+
   let gedit = new Map();   // your edited meanings / structures from Hermes: id -> {m, cat}
   const setGst = d => { gst = new Map(); gedit = new Map(); for (const g of (d && Array.isArray(d.grammar) ? d.grammar : [])) if (g && typeof g.id === "string" && Number.isInteger(g.stage)) { gst.set(g.id, Math.max(0, Math.min(10, g.stage))); if (g.m || g.cat) gedit.set(g.id, { m: g.m, cat: g.cat }); }
     // a casual card folded into its core card (〜てる into 〜ている): its stage counts for the core card until that has its own
@@ -1090,7 +1357,7 @@
     if (ch.added) { setQueued(ch.added.newValue); markQueued(); }
     if (ch.gadded) { setGQueued(ch.gadded.newValue); gRestyle(); gsum = gSummarize(); renderBadge(); }
     if (ch.data) { data = ch.data.newValue || null; setGst(data); if (idx && data) idx = JLS.buildIndex(data); gRestyle(); gsum = gSummarize(); renderBadge(); }   // words already on the page update on reload
-    if (ch.settings) { const oldScope = settings.scope; settings = merge(ch.settings.newValue); if (active && settings.scope !== oldScope) needReload = true; applyClasses(); gRestyle(); gsum = gSummarize(); if (summary && stats) { summary = JLS.summarize(stats, settings.knownFrom); } renderBadge(); }
+    if (ch.settings) { const oldScope = settings.scope; settings = merge(ch.settings.newValue); if (active && settings.scope !== oldScope) needReload = true; applyClasses(); nfApply(); gRestyle(); gsum = gSummarize(); if (summary && stats) { summary = JLS.summarize(stats, settings.knownFrom); } renderBadge(); }
   });
 
   // ---- the right-click menu (save / break down a sentence) and the toolbar popup's "Turn off on this site" ----
@@ -1128,10 +1395,12 @@
     const st = await B.storage.local.get(["settings", "data", "added", "gadded"]);
     settings = merge(st.settings); data = st.data || null; setGst(data); setQueued(st.added); setGQueued(st.gadded);
     tab = ["page", "settings", "record"].includes(settings.tab) ? settings.tab : "page";
+    if (NFON && tab === "page") tab = "subs"; else if (!NFON && settings.tab === "subs") tab = "page";
     if (settings.disabledHosts.includes(location.hostname) || tabOff()) { siteOff = true; return; }
     if (!document.body) return;
     startWatching();
     watchSubs();
+    if (NFON) nfStart();
     schedule(50);
   })();
 })();
