@@ -11,6 +11,7 @@ async function ensureOffscreen() {
 chrome.runtime.onMessage.addListener((msg, sender, send) => {
   if (!msg || msg.target) return;                       // messages meant for the offscreen page
   if (msg.type === "openOptions") { chrome.runtime.openOptionsPage(); return; }
+  if (msg.type === "openImport") { chrome.tabs.create({ url: chrome.runtime.getURL("options.html#import") }); return; }
   if (msg.type === "storageGet") {                      // the offscreen page reading your imported data (it has no chrome.storage)
     if (!sender.url || !sender.url.endsWith("/offscreen.html")) return;
     chrome.storage.local.get(msg.keys).then(data => send({ ok: true, data }), e => send({ ok: false, error: String(e && e.message || e) }));
@@ -43,4 +44,10 @@ chrome.runtime.onInstalled.addListener(() => {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   const it = MENU.find(x => x[0] === info.menuItemId); if (!it || !tab || tab.id < 0) return;
   chrome.tabs.sendMessage(tab.id, { type: "ctxSentence", kind: it[2] }, { frameId: 0 }).catch(() => {});
+});
+// The toolbar button opens and closes the reader's dock on the page (e.03.000: no separate toolbar popup).
+// Pages the reader can't run on (chrome:// pages, the Web Store) open the options instead.
+chrome.action.onClicked.addListener((tab) => {
+  if (!tab || tab.id < 0) { chrome.runtime.openOptionsPage(); return; }
+  chrome.tabs.sendMessage(tab.id, { type: "toggleDock" }, { frameId: 0 }).catch(() => chrome.runtime.openOptionsPage());
 });
