@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Japanese Study Reader",
-  "version": "3.34.3.11",
+  "version": "4.0.4.1",
   "description": "Furigana for kanji you haven't learned, known-word and grammar estimates, vocab highlights and grammar bars, driven by your Vocab and Grammar lists in Hermes.",
   "browser_specific_settings": {
     "gecko": {
@@ -29,6 +29,15 @@
     "persistent": false
   },
   "content_scripts": [
+    {
+      "matches": [
+        "*://*.netflix.com/*"
+      ],
+      "js": [
+        "netflix.js"
+      ],
+      "run_at": "document_start"
+    },
     {
       "matches": [
         "<all_urls>"
@@ -68,6 +77,7 @@
     "128": "icons/icon-128.png"
   },
   "web_accessible_resources": [
-    "fonts/*.woff2"
+    "fonts/*.woff2",
+    "nf-hook.js"
   ]
 }

@@ -51,7 +51,7 @@ menus.js, options.html/js, fonts/, icons/, plus the generated files described be
    - `input/tagaini/jlpt-n1.csv` to `n3.csv`: JLPT levels from Tagaini Jisho's word lists, used to resolve levels;
    - `input/curate.json`: hand-written corrections (a word's level or which dictionary entry a list word maps to).
 
-5. `jmdict-more.json` and `jmdict-rare.json` (generated data, not code)
+5. `jmdict-more-1.json` to `-4.json` and `jmdict-rare-1.json`, `-2.json` (generated data, not code)
    The rest of JMdict: every entry of the full JMdict-simplified release `jmdict-eng-3.6.2.json` (same source and license as above,
    included as `input/jmdict-eng-3.6.2.json.zip`) that jmdict.json does not already have. Entries are numbered after jmdict.json's;
    the files have no lookup table (background.js builds it from the spellings when it loads them).
@@ -60,16 +60,17 @@ menus.js, options.html/js, fonts/, icons/, plus the generated files described be
    To rebuild (Python 3, no extra packages; after building jmdict.json as above):
        unzip input/jmdict-eng-3.6.2.json.zip -d input/
        python3 build/make_jmdict_more.py input/jmdict-eng-3_6_2.json extension/jmdict.json extension/
-   Both files come out byte-identical to the shipped ones.
+   The files come out byte-identical to the shipped ones. They are split into parts because addons.mozilla.org won't sign an
+   add-on with a text file over 5 MB; each part numbers its entries from where the one before ends.
 
-6. `jmnames.json` (names)
+6. `jmnames-1.json` and `jmnames-2.json` (names)
    Written forms of names from JMnedict (jmdict-simplified release `jmnedict-all-3.6.2.json`, EDRDG licence, CC BY-SA 4.0), kept in
    `input/jmnedict-all-3.6.2.json.zip`. One line per spelling that contains a kanji (8 characters or fewer): the spelling, a tab, and letters
    for its types (surname, given name, person, place, organisation or product, character, other). Readings and English are left out.
    It is read only to label a word that has no ordinary dictionary entry ("Surname or place name").
    To rebuild (Python 3, no extra packages):
        python3 build/make_names.py input/jmnedict-all-3.6.2.json.zip extension/jmnames.json
-   The file comes out byte-identical to the shipped one.
+   This writes jmnames-1.json and jmnames-2.json (two parts, for the same 5 MB limit), byte-identical to the shipped ones.
 
 7. `icons/icon-*.png` (generated images)
    Rendered from an inline SVG by `build/make_icons.js` (Playwright + Chromium). Pre-built copies are in `extension/icons/`.

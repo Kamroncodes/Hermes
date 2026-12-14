@@ -28,10 +28,11 @@ browser.runtime.onMessage.addListener((msg) => {
   })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
 });
 
-// ---- dictionary (JMdict): jmdict.json holds the common words, jmdict-more.json and jmdict-rare.json the rest.
+// ---- dictionary (JMdict): jmdict.json holds the common words, jmdict-more-1..4.json and jmdict-rare-1..2.json the rest
+// (in parts because addons.mozilla.org won't sign an add-on with a text file over 5 MB).
 // The extra files' entries are numbered after jmdict.json's and carry no lookup table; it is built here from the spellings.
 let jm = null, jmLoading = null;
-const JM_EXTRA = ["jmdict-more.json", "jmdict-rare.json"];
+const JM_EXTRA = ["jmdict-more-1.json", "jmdict-more-2.json", "jmdict-more-3.json", "jmdict-more-4.json", "jmdict-rare-1.json", "jmdict-rare-2.json"];
 function getJM() {
   if (jm) return Promise.resolve(jm);
   if (!jmLoading) jmLoading = Promise.all(["jmdict.json", ...JM_EXTRA].map(f => fetch(f).then(r => r.json()))).then(async ([j, ...extra]) => {
@@ -200,11 +201,11 @@ function conjOf(j, key) {
   if (key === base && (m = key.match(/^(.+)([えけげせてねべめれ])$/)) && E_CMD[m[2]]) { const pl = m[1] + E_CMD[m[2]], e = verb(pl, /^v5/); if (e) return { plain: pl, e, kind: "cmd" }; }   // 行け → 行く
   return null;
 }
-// ---- Names (JMnedict): surnames, given names, places, companies. jmnames.json holds one line per written form ("九条\tps"); looked up only for words with no normal entry.
+// ---- Names (JMnedict): surnames, given names, places, companies. jmnames-1.json and -2.json hold one line per written form ("九条\tps"); looked up only for words with no normal entry.
 let NAMES = null, namesLoading = null;
 function getNames() {
   if (NAMES !== null) return Promise.resolve(NAMES);
-  if (!namesLoading) namesLoading = fetch("jmnames.json").then(r => r.json()).then(d => (NAMES = String(d.t || ""))).catch(() => { namesLoading = null; NAMES = ""; return ""; });
+  if (!namesLoading) namesLoading = Promise.all(["jmnames-1.json", "jmnames-2.json"].map(f => fetch(f).then(r => r.json()))).then(ds => (NAMES = ds.map(d => String(d.t || "")).join(""))).catch(() => { namesLoading = null; NAMES = ""; return ""; });
   return namesLoading;
 }
 const NAME_WORDS = [["p", "place name"], ["s", "surname"], ["g", "given name"], ["f", "person's name"], ["o", "organisation or product name"], ["c", "character name"]];
