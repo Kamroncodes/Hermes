@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Japanese Study Reader",
-  "version": "2.0.2.0",
-  "version_name": "Hermes_Extension_a.02.000_e.02.000",
+  "version": "4.0.4.0",
+  "version_name": "Hermes_Extension_a.04.000_e.04.000",
   "description": "Furigana for kanji you haven't learned, known-word and grammar estimates, vocab highlights and grammar bars, driven by your Vocab and Grammar lists in Hermes.",
   "minimum_chrome_version": "116",
   "permissions": [
@@ -20,9 +20,30 @@
   "content_scripts": [
     {
       "matches": [
+        "*://*.netflix.com/*"
+      ],
+      "js": [
+        "nf-hook.js"
+      ],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": [
+        "*://*.netflix.com/*"
+      ],
+      "js": [
+        "netflix.js"
+      ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
         "<all_urls>"
       ],
       "js": [
+        "lib/readability.js",
+        "lib/readability-readerable.js",
         "core.js",
         "grammar-data.js",
         "grammar.js",
@@ -35,9 +56,9 @@
     }
   ],
   "action": {
-    "default_popup": "popup.html",
-    "default_title": "Japanese Study Reader",
+    "default_title": "Japanese Study Reader: open or close the reader",
     "default_icon": {
+      "16": "icons/icon-16.png",
       "32": "icons/icon-32.png",
       "48": "icons/icon-48.png",
       "96": "icons/icon-96.png"
@@ -48,9 +69,28 @@
     "open_in_tab": true
   },
   "icons": {
+    "16": "icons/icon-16.png",
     "32": "icons/icon-32.png",
     "48": "icons/icon-48.png",
     "96": "icons/icon-96.png",
     "128": "icons/icon-128.png"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "fonts/*.woff2"
+      ],
+      "matches": [
+        "<all_urls>"
+      ]
+    },
+    {
+      "resources": [
+        "nf-hook.js"
+      ],
+      "matches": [
+        "*://*.netflix.com/*"
+      ]
+    }
+  ]
 }

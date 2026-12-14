@@ -26,6 +26,15 @@
       }
     };
     for (const v of (data && Array.isArray(data.vocab) && data.vocab) || []) if (v && typeof v === "object") { addForm(v.kanji, v); addForm(v.hiragana, v); }
+    // Hermes' combined vocab cards (Fillers, Reactions): the card's stage colours every form it covers, unless you have a card of your own for that word
+    const VG = (typeof self !== "undefined" && self.JLS_VGROUPS) || { groups: {}, deck: {} };
+    for (const v of (data && Array.isArray(data.vocab) && data.vocab) || []) {
+      if (!v || typeof v !== "object") continue;
+      const gk = (typeof v.group === "string" && VG.groups[v.group]) ? v.group : VG.deck[v.srsId];
+      const grp = gk && VG.groups[gk]; if (!grp || v.kanji || v.hiragana !== grp.forms[0]) continue;
+      const row = { ...v, meaning: grp.name + ": " + (v.meaning || "") };
+      for (const f of grp.forms) if (f !== v.hiragana && !kn.has(f)) putV(kn, f, row);
+    }
     for (const k of (data && Array.isArray(data.kanji) && data.kanji) || []) if (k && typeof k.kanji === "string" && k.kanji.trim()) { const c = k.kanji.trim(), g = stageOf(k), o = kanji.get(c); if (o === undefined || g > o) kanji.set(c, g); }   // kanji have the same 0-9 stage
     return { kj, kn, kanji, info, stg };
   }
@@ -110,7 +119,7 @@
     let i = 0, prevSaen = false;
     if (head0) {   // endings at the start of the node: shown as part of the word before them (same colour, same dictionary entry), not counted again
       let end = -1; while (end + 1 < n && absorbable(tokens[end + 1])) end++;
-      if (end >= 0) { const key = head0.b && head0.b !== "*" ? head0.b : head0.s, st = lookup(idx, key); segs.push({ k: "w", st, key, rd: null, jl: st ? 0 : (countable(head0) ? head0.l || 0 : 0), parts: partsOf(0, end) }); i = end + 1; }
+      if (end >= 0) { const key = head0.b && head0.b !== "*" ? head0.b : head0.s, st = lookup(idx, key); segs.push({ k: "w", st, key, rd: null, jl: st ? 0 : (countable(head0) ? head0.l || 0 : 0), lv: countable(head0) ? head0.l || 0 : 0, parts: partsOf(0, end) }); i = end + 1; }
     }
     while (i < n) {
       let hit = null;
@@ -122,7 +131,8 @@
         const last = tokens[j];
         key += (last.b && last.b !== "*") ? last.b : last.s;
         // a word written only in kana (に, した, て…) must be a real content word, so it can't match a kanji word's reading by accident
-        if (!KANJI_RE.test(key) && !countable(last)) continue;
+        // ...or a single interjection or filler (えーと, へえ) that one of your cards covers, like the Fillers and Reactions cards
+        if (!KANJI_RE.test(key) && !countable(last) && !(i === j && (last.p === "感動詞" || last.p === "フィラー"))) continue;
         const st = lookup(idx, key);
         if (st) hit = { j, key, st, sg: idx.stg.get(key) };
       }
@@ -140,17 +150,25 @@
       if (hit) {
         const head = tokens[hit.j];
         const end = absorb(hit.j, head);
-        segs.push({ k: "w", st: hit.st, key: hit.key, rd: (hit.j === i && head.s === head.b) ? head.r : null, parts: partsOf(i, end) });
+        segs.push({ k: "w", st: hit.st, key: hit.key, rd: (hit.j === i && head.s === head.b) ? head.r : null, lv: head.l || 0, parts: partsOf(i, end) });   // lv: JLPT level, for highlighting by level
         // only vocabulary counts toward the totals, even for words in the tracker (pronouns, numbers, names, suffixes, conjunctions are ignored)
         let cnt = false; for (let q = i; q <= hit.j; q++) if (countable(tokens[q]) && !tokens[q].cont) { cnt = true; break; }
-        if (cnt) counted.push({ id: hit.key, st: hit.st, sg: hit.sg });
+        if (cnt) counted.push({ id: hit.key, st: hit.st, sg: hit.sg, at: i });   // at: token index, to tell which sentence the word is in
         prevSaen = false; i = end + 1; continue;
       }
       if (t.p === "記号") { segs.push({ k: "t", parts: rubyParts(t.s, t.r, kanjiKnown) }); prevSaen = false; i++; continue; }
+      // the same word spelled another way (ホント for your 本当 card), or 本当に for 本当: your card's colour
+      const vf = countable(t) || t.p === "副詞" ? [...(t.v || []), ...(t.p === "副詞" && /に$/.test(t.b || "") ? [t.b.slice(0, -1)] : [])].find(f => f && lookup(idx, f)) : null;
+      if (vf) {
+        const end = absorb(i, t), vst = lookup(idx, vf);
+        segs.push({ k: "w", st: vst, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : null, lv: t.l || 0, parts: partsOf(i, end) });
+        if (countable(t) && !t.cont) counted.push({ id: vf, st: vst, sg: idx.stg.get(vf), at: i });
+        prevSaen = false; i = end + 1; continue;
+      }
       const skipSuru = t.p === "動詞" && t.b === "する" && prevSaen;
-      if (countable(t) && !skipSuru && !t.cont) counted.push({ id: (t.b && t.b !== "*") ? t.b : t.s, st: null });
+      if (countable(t) && !skipSuru && !t.cont) counted.push({ id: (t.b && t.b !== "*") ? t.b : t.s, st: null, at: i });
       const end = absorb(i, t);
-      segs.push({ k: "w", st: null, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : null, jl: countable(t) ? t.l || 0 : 0, parts: partsOf(i, end) });   // jl: JLPT level of a word not in the tracker
+      segs.push({ k: "w", st: null, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : null, jl: countable(t) ? t.l || 0 : 0, lv: countable(t) ? t.l || 0 : 0, parts: partsOf(i, end) });   // jl: JLPT level of a word not in the tracker
       prevSaen = t.p === "名詞" && t.d === "サ変接続";
       i = end + 1;
     }
@@ -161,7 +179,7 @@
   function newStats() { return { uniq: new Map(), occ: new Array(12).fill(0) }; }
   function addCounted(stats, list) {
     for (const c of list) {
-      const g = Number.isInteger(c.sg) && c.sg > 0 ? c.sg : 11;
+      const g = Number.isInteger(c.sg) && c.sg >= 0 && c.sg <= 10 ? c.sg : 11;   // 0 = on your list but not started
       stats.occ[g]++;
       if (!stats.uniq.has(c.id)) stats.uniq.set(c.id, g);
     }
@@ -170,7 +188,7 @@
     const from = Math.max(1, Math.min(10, Number.isInteger(knownFrom) ? knownFrom : 4));
     const hu = new Array(12).fill(0); for (const g of stats.uniq.values()) hu[g]++;
     const ho = stats.occ.slice();
-    const bands = h => ({ discovered: h[1] + h[2] + h[3], studying: h[4] + h[5] + h[6], learned: h[7] + h[8] + h[9], mastered: h[10], unknown: h[11] });
+    const bands = h => ({ discovered: h[1] + h[2] + h[3], studying: h[4] + h[5] + h[6], learned: h[7] + h[8] + h[9], mastered: h[10], notStarted: h[0], unknown: h[11] });
     const sum = h => h.reduce((a, b) => a + b, 0);
     const known = h => { let t = 0; for (let g = from; g <= 10; g++) t += h[g]; return t; };
     const tu = sum(hu), to = sum(ho);

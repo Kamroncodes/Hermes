@@ -14,13 +14,15 @@ function paintMsg(d) { $("msg").textContent = d && Array.isArray(d.vocab) && Arr
   if (!Number.isInteger(s.knownFrom)) s.knownFrom = DEF.knownFrom; if (!Number.isInteger(s.knownKanjiFrom)) s.knownKanjiFrom = DEF.knownKanjiFrom;
   $("w-from").value = String(s.knownFrom);
   $("k-from").value = String(s.knownKanjiFrom);
-  if (![1, 2, 3, 4, 5].includes(s.goalLevel)) s.goalLevel = DEF.goalLevel; $("goal").value = String(s.goalLevel);
+  if (![1, 2, 3, 4, 5].includes(s.goalLevel)) s.goalLevel = DEF.goalLevel; $("goal").value = String(s.goalLevel); (s.hlMode === "jlpt" ? $("hl-jlpt") : $("hl-stage")).checked = true; (s.scope === "page" ? $("sc-page") : $("sc-article")).checked = true;
   paintMsg(st.data); paintSites();
 })();
 // Read the latest settings before each save: the badge on a page may have changed other settings since this page opened.
 async function setSettings(patch) { const cur = (await B.storage.local.get("settings")).settings || {}; s = { ...cur, ...patch }; await B.storage.local.set({ settings: s }); }
 $("k-from").addEventListener("change", e => { setSettings({ knownKanjiFrom: Number(e.target.value) }); });
 $("goal").addEventListener("change", e => { setSettings({ goalLevel: Number(e.target.value) }); });
+for (const id of ["sc-article", "sc-page"]) $(id).addEventListener("change", e => { if (e.target.checked) setSettings({ scope: e.target.value }); });
+for (const id of ["hl-stage", "hl-jlpt"]) $(id).addEventListener("change", e => { if (e.target.checked) setSettings({ hlMode: e.target.value }); });
 $("w-from").addEventListener("change", e => { setSettings({ knownFrom: Number(e.target.value) }); });
 $("file").addEventListener("change", async e => {
   const f = e.target.files[0]; if (!f) return;
@@ -41,6 +43,7 @@ function cleanImport(j) {
     const o = { kanji: str(v.kanji, 80), hiragana: str(v.hiragana, 80), meaning: str(v.meaning, 400), level: str(v.level, 20), status: STATUSES.includes(v.status) ? v.status : "not-started" };
     const g = int(v.stage, 0, 10); if (g !== undefined) o.stage = g;
     if (typeof v.srsId === "string" && v.srsId) o.srsId = v.srsId.slice(0, 100);
+    if (typeof v.group === "string" && /^[a-z]{1,20}$/.test(v.group)) o.group = v.group;   // a combined card (Fillers, Reactions)
     if (v.stages && typeof v.stages === "object") { const st = {}; for (const k of ["m", "r"]) { const n = int(v.stages[k], 1, 9); if (n !== undefined) st[k] = n; } if (Object.keys(st).length) o.stages = st; }
     return o;
   }).filter(o => o.kanji || o.hiragana);
@@ -89,7 +92,7 @@ async function pending() {
 }
 async function paintChanges() {
   const q = await pending(), bits = [];
-  if (q.p_changes.length) bits.push(`${pl(q.p_changes.length, "stage change")} (${q.p_changes.filter(c => c.dir > 0).length} up, ${q.p_changes.filter(c => c.dir < 0).length} down)`);
+  if (q.p_changes.length) bits.push(`${pl(q.p_changes.length, "flashcard move")} (${q.p_changes.filter(c => c.dir > 0).length} forward, ${q.p_changes.filter(c => c.dir < 0).length} back)`);
   if (q.p_added.length) bits.push(pl(q.p_added.length, "new word"));
   if (q.p_gadded.length) bits.push(pl(q.p_gadded.length, "grammar point"));
   const sv = q.p_sents.filter(x => x.kind !== "break").length, br = q.p_sents.length - sv;
@@ -102,12 +105,12 @@ $("chgExport").addEventListener("click", async () => {
   const q = await pending();
   if (!q.p_changes.length && !q.p_added.length && !q.p_gadded.length && !q.p_sents.length) return;
   const payload = { type: "stage-changes", version: 2, exportedAt: new Date().toISOString(),
-    changes: q.p_changes.map(c => ({ id: c.id, srsId: c.srsId, dir: c.dir, at: c.at, word: c.word })),
+    changes: q.p_changes.map(c => ({ id: c.id, srsId: c.srsId, ...(c.card === "m" || c.card === "r" ? { card: c.card } : {}), dir: c.dir, at: c.at, word: c.word })),   // card: one flashcard (meaning or reading); none = both (before e.03.000)
     words: q.p_added.map(a => ({ kanji: a.kanji, hiragana: a.hiragana, meaning: a.meaning, level: a.level || "", status: a.status === "learned" || a.status === "studying" ? a.status : "discovered", stage: a.status === "learned" ? 7 : a.status === "studying" ? 4 : 1, onlyNew: true })),
     grammar: q.p_gadded.map(g => ({ id: g.id, status: GSTAGE[g.status] ? g.status : "discovered", stage: GSTAGE[g.status] || 1 })),
     sentences: q.p_sents.map(x => ({ ja: x.ja, kind: x.kind === "break" ? "break" : "save" })) };
   const blob = new Blob([JSON.stringify(payload, null, 1)], { type: "application/json" });
-  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "japanese-extension-update-data-for-flashcard-tracker.json"; document.body.appendChild(a); a.click(); a.remove();
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "Hermes_UserData_forApp.json"; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 10000);
   await markAll(); $("clrMsg").textContent = "";
 });

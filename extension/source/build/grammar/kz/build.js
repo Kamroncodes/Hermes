@@ -1,5 +1,6 @@
 const fs = require('fs');
-const { formsOf, matchForm, SENTS, E, G, plainOf } = require('./match.js');
+const { formsOf, altFormsOf, matchForm, SENTS, E, G, plainOf } = require('./match.js');
+const { CASUAL_RULES, CASUAL_REQ, altOk } = require('./casual.js');
 const { R, GROUPS, PARTICLE_GROUPS } = require('./senses.js');
 const atEnd = (T, i) => { for (let j = i + 1; j < T.length; j++) { if (T[j].p === '記号') return !/^[、,，]$/.test(T[j].s); if (T[j].p === '助詞' && T[j].p1 === '終助詞') continue; return false; } return true; };
 const TOK = JSON.parse(fs.readFileSync(__dirname + '/tok.json'));
@@ -24,16 +25,21 @@ const REQ = { 'n5-002': CASE, 'n5-003': CASE, 'n5-004': CASE, 'n5-005': CASE, 'n
   'n5-015': t => t.p1 === '連体化', 'n4-079': t => t.p2 === '助動詞語幹', 'n4-080': t => t.p2 === '助動詞語幹',
   'n3-016': t => !/^(素晴らしい|すばらしい|珍しい|めずらしい|いやらしい|嫌らしい|かわいらしい|可愛らしい|愛らしい|憎らしい|わざとらしい|汚らしい|馬鹿らしい|ばからしい|あほらしい|しおらしい|みすぼらしい|もっともらしい|ずうずうしい)$/.test(t.b), 'n4-002': t => t.p === '名詞' && t.p1 === '非自立', 'n5-019': t => t.p1 === '並立助詞', 'n5-013': t => t.p1 === '格助詞' };
 for (const g of G) {
-  const forms = formsOf(g); if (!forms.length) { out[g.id] = [0, []]; stats.push([g.id, g.p, 0, 0]); continue; }
-  const isParticle = g.cat === 'Particle' && !REQ[g.id] && forms.every(f => f.length === 1 && !f[0].att && [...f[0].s].length === 1);   // single-letter particles (は, が, に…) must really be particles
+  const core = formsOf(g), altL = altFormsOf(g), alts = altL.map(x => x.pieces), altEnd = altL.map(x => !!(g.alt[x.alt] || {}).end), forms = g.rx ? [] : [...core, ...alts], rules = [...new Set((g.alt || []).map(a => a.rule).filter(Boolean))].filter(r => CASUAL_RULES[r]).map(r => { const sp = new Set(g.alt.filter(a => a.rule === r).flatMap(a => a.s.split(/[/／]/).map(x => x.replace(/[〜\s]/g, '')).filter(Boolean))); return T => CASUAL_RULES[r](T, 0, sp); });
+  if (!forms.length && !rules.length) { out[g.id] = [0, []]; stats.push([g.id, g.p, 0, 0]); continue; }
+  const isParticle = g.cat === 'Particle' && !REQ[g.id] && core.every(f => f.length === 1 && !f[0].att && [...f[0].s].length === 1);   // single-letter particles (は, が, に…) must really be particles
   const grp = groupOf[g.id], rule = grp && R[grp];
   const hits = [];
   SENTS.forEach((jp, si) => {
     const T = TOK[si];
+    for (const rf of rules) { const m = rf(T); if (m) { hits.push([si, plainOf(jp).length, m.at, true]); return; } }
     for (const pieces of (CUSTOM[g.id] ? [null] : forms)) {
       const m = CUSTOM[g.id] ? CUSTOM[g.id](T) : matchForm(T, pieces, isParticle);
       if (!m) continue;
       if (REQ[g.id] && !REQ[g.id](T[m.i0])) continue;
+      if (CASUAL_REQ[g.id] && !CASUAL_REQ[g.id](T, m.i0)) continue;
+      const ai = alts.indexOf(pieces);
+      if (ai >= 0 && (!altOk(T, m, plainOf(jp), pieces, g.cat) || (altEnd[ai] && !atEnd(T, m.i)))) continue;   // casual spellings: written exactly so; 〜ないと only at the end
       if (/[?？]/.test(g.p) && !atEnd(T, m.i)) continue;   // 〜の? / 〜たら?: only at the end of a question
       let sure = false;
       if (rule) {

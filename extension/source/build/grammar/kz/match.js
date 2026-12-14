@@ -10,8 +10,11 @@ const CONJ = new Set(['動詞', '形容詞', '助動詞']);
 const SENTS = []; { const seen = new Set(); for (const grp of E.v) for (const s of grp) if (!seen.has(s[0])) { seen.add(s[0]); SENTS.push(s[0]); } }
 
 // ---------- forms of a point: pieces in order; "att" = the piece hangs on the word before it (written with 〜) ----------
-function formsOf(g) {
-  const base = g.p.replace(/\s*[(（][^)）]*[)）]\s*/g, ' ');
+function formsOf(g) { return formsOfText(g.p); }
+// a point's casual spellings that are found by spelling: [{pieces, alt}] (the ones with a rule are found by casual.js)
+function altFormsOf(g) { const len = x => x.pieces.reduce((n, p) => n + p.s.length, 0); return (g.alt || []).flatMap((a, k) => a.rule ? [] : formsOfText(a.s + (a.m ? ' / ' + a.m : '')).map(pieces => ({ pieces, alt: k })))   /* m: extra spellings only the matcher needs (ちゃっ of ちゃった) */.sort((x, y) => len(y) - len(x)); }   // longest first: ちゃった before ちゃっ
+function formsOfText(p) {
+  const base = p.replace(/\s*[(（][^)）]*[)）]\s*/g, ' ');
   return base.split(/[/／]/).map(f => {
     f = f.replace(/~/g, '〜').replace(/[?？]/g, '').replace(/[A-Za-z][A-Za-z\- ]*:?|[+＋]/g, '〜').replace(/^[\s〜]*〜/, '〜').trim();
     if (!/[぀-ヿ一-鿿]/.test(f)) return []; const out = []; let att = false;
@@ -64,4 +67,4 @@ function matchForm(T, pieces, isParticle) {   // all pieces, in order, close tog
   }
   return null;
 }
-module.exports = { formsOf, matchForm, SENTS, E, G, plainOf, hira, CONJ };
+module.exports = { formsOf, altFormsOf, matchForm, SENTS, E, G, plainOf, hira, CONJ };
