@@ -1,7 +1,7 @@
 {
   "manifest_version": 2,
   "name": "Japanese Study Reader",
-  "version": "4.0.4.1",
+  "version": "5.0.5.0",
   "description": "Furigana for kanji you haven't learned, known-word and grammar estimates, vocab highlights and grammar bars, driven by your Vocab and Grammar lists in Hermes.",
   "browser_specific_settings": {
     "gecko": {

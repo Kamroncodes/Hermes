@@ -94,8 +94,12 @@
       const box = new DOMParser().parseFromString(r.content, "text/html"), inSet = new WeakSet(), seenSet = new WeakSet();
       for (const el of live) seenSet.add(el);
       let n = 0;
-      for (const e of box.querySelectorAll("[data-jls-i]")) { const el = live[+e.getAttribute("data-jls-i")]; if (el) { inSet.add(el); n++; if (!artRep) artRep = el; } }
+      const kept = [];
+      for (const e of box.querySelectorAll("[data-jls-i]")) { const el = live[+e.getAttribute("data-jls-i")]; if (el) { inSet.add(el); kept.push(el); n++; if (!artRep) artRep = el; } }
       if (!n) return;
+      // Readability rebuilds some boxes as new <p>s with no number (watanoc: each sentence's <div>), so the box itself looks
+      // left out and the text written straight into it was skipped. A box between two kept elements was kept too.
+      for (const el of kept) { const path = []; let q = el.parentElement; while (q && !inSet.has(q)) { path.push(q); q = q.parentElement; } if (q) for (const x of path) inSet.add(x); }
       // Readability keeps the headline apart as the title: count it too
       const t = (r.title || "").replace(/\s+/g, "");
       if (t) for (const h of document.querySelectorAll("h1, h2")) { const x = h.textContent.replace(/\s+/g, ""); if (x && (t.includes(x) || x.includes(t))) { inSet.add(h); for (const d of h.getElementsByTagName("*")) inSet.add(d); break; } }
@@ -260,7 +264,11 @@
         if (!node.isConnected) return;
         const c = ctx[k], toks = (c.pre || c.post) ? JLS.clipTokens(res.out[k], c.pre.length, c.pre.length + c.v.length) : res.out[k];
         const { segs, counted } = JLS.analyze(toks, idx, kanjiKnown, c.pre ? JLS.leadHead(res.out[k], c.pre.length) : null);
-        if (inSiteRuby(node)) for (const sg of segs) for (const pt of sg.parts) pt.r = "";   // the site already shows furigana here: never add a second row
+        if (inSiteRuby(node)) {   // the site already has furigana here: never add a second row
+          // but if the site hides its own (bunko.ai's "Hide for N5 words" / "Off"), show it when your stages say you need it
+          if (segs.some(sg => sg.parts.some(pt => pt.r))) { const rb = node.parentElement.closest("ruby"); for (const rt of rb.querySelectorAll(":scope > rt")) if (getComputedStyle(rt).visibility === "hidden" || getComputedStyle(rt).display === "none") rt.classList.add("jls-site-rt"); }
+          for (const sg of segs) for (const pt of sg.parts) pt.r = "";
+        }
         JLS.addCounted(stats, counted);
         let occs = [];
         if (self.JLSG) { let st = 0; const T = toks.map(t => { const o = { s: t.s, b: t.b, p: t.p, p1: t.d, p2: t.e, cf: t.c, r: t.r || "", st }; st += t.s.length; return o; }); try { occs = JLSG.find(T, toks.map(t => t.s).join("")); } catch (e) { occs = []; } }

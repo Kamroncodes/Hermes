@@ -6,7 +6,7 @@ const CONJ = new Set(['動詞', '形容詞', '助動詞']);
 
 // kanji that grammar points usually write in kana: 後で / あとで, 事 / こと …
 const ALIAS = { '後': 'あと', '前': 'まえ', '事': 'こと', '時': 'とき', '為': 'ため', '所': 'ところ', '物': 'もの', '方': 'ほう', '様': 'よう', '頃': 'ごろ', '内': 'うち', '中': 'なか', '通り': 'とおり', '筈': 'はず', '訳': 'わけ', '位': 'くらい', '程': 'ほど', '迄': 'まで', '毎': 'ごと', '度': 'たび', '間': 'あいだ', '上': 'うえ', '共': 'とも', '出来る': 'できる', '居る': 'いる', '有る': 'ある', '無い': 'ない', '良い': 'よい', '下さい': 'ください', '後で': 'あとで' };
-const variants = s => { const v = [s]; if (s.includes('ばかり')) v.push(s.replace('ばかり', 'ばっかり')); if (s[0] === 'て') v.push('で' + s.slice(1)); if (s[0] === 'た') v.push('だ' + s.slice(1)); return v; };
+const variants = s => { const v = [s]; if (s.includes('ばかり')) v.push(s.replace('ばかり', 'ばっかり')); if (s[0] === 'て') v.push('で' + s.slice(1)); if (s[0] === 'た') v.push('だ' + s.slice(1)); if (s.length > 1 && s.endsWith('だ')) v.push(s.slice(0, -1) + 'です'); if (s === 'ために') v.push('ための'); if (s[0] === 'ん' && /^ん(だ|です)/.test(s)) v.push('の' + s.slice(1)); return v; };   // ようです (polite ようだ), ための (ために before a noun)
 
 // does piece P start exactly at token i (or, for attached pieces, partway into a conjugating word at i)? returns [startChar, endChar, lastToken] or null
 function pieceAt(T, i, P, att, mustParticle) {
@@ -14,7 +14,8 @@ function pieceAt(T, i, P, att, mustParticle) {
   const pv0 = T[i - 1];
   const voicedOk = !!pv0 && pv0.p === '動詞' && pv0.cf === '連用タ接続';   // で/だ stand in for て/た only right after a ん/い-sound verb (読んだ, 飲んで)
   for (const v of variants(P)) {
-    if (v !== P && !voicedOk && !(v.includes('ばっかり') && !P.includes('ばっかり'))) continue;
+    if (v[0] === 'の' && P[0] === 'ん' && !(t0.p === '名詞' && t0.p1 === '非自立' && pv0 && (/^(動詞|形容詞|助動詞)$/.test(pv0.p) || pv0.s === 'な'))) continue;   // のだ / のです as んだ / んです: only the explaining の, never 私のだ
+    if (v !== P && !voicedOk && !(v[0] === 'の' && P[0] === 'ん') && !(v.includes('ばっかり') && !P.includes('ばっかり')) && !(v.endsWith('です') && !P.endsWith('です')) && v !== 'ための') continue;
     // where inside token i the piece may start
     const starts = [0];
     if (P[0] === 'く' && t0.s.length > 1 && t0.s.endsWith('く') && (t0.p === '助動詞' || t0.p === '形容詞')) starts.push(t0.s.length - 1);   // 食べたくなる: the く of たく
@@ -24,9 +25,10 @@ function pieceAt(T, i, P, att, mustParticle) {
       let acc = '';
       for (let j = i; j < T.length && j < i + 8; j++) {
         const t = T[j], piece = j === i ? t.s.slice(k) : t.s, bpiece = j === i ? null : t.b;
+        if (j > i && t.p === '記号' && t.p1 === '空白') continue;   // a space between words (full-width, in easy-Japanese texts) does not break a point
         const reached = acc + piece;
         if (reached === v) return [t0.st + k, t.st + t.s.length, j];
-        if (bpiece && CONJ.has(t.p) && acc + bpiece === v) return [t0.st + k, t.st + t.s.length, j];
+        if (bpiece && CONJ.has(t.p) && acc + bpiece === v) { const e = t.s === 'だろ' && T[j + 1] && T[j + 1].s === 'う' ? T[j + 1] : t; return [t0.st + k, e.st + e.s.length, e === t ? j : j + 1]; }
         // kana piece vs a kanji-written word: compare readings (前に / まえに), or the usual kana spelling (後で / あとで)
         const alt = [t.p === '名詞' && !ALIAS[t.s] && t.s.length > 1 && t.p1 !== '接尾' ? hira(t.r) : '', ALIAS[t.s], ALIAS[t.b]].filter(x => x && /[一-鿿]/.test(t.s) && !/[一-鿿]/.test(v) && (ALIAS[t.s] === x || ALIAS[t.b] === x ? hira(t.r) === x || hira(t.r).startsWith(x) || x.startsWith(hira(t.r)) : true));
         if (alt.some(a => acc + a === v)) return [t0.st + k, t.st + t.s.length, j];
@@ -56,33 +58,58 @@ function matchForm(T, pieces, isParticle, F = 0) {   // all pieces, in order, cl
 
 // Rules for points that share a form but differ in meaning. Each returns the id of the meaning a sentence clearly has, or null when unclear.
 // Generous: a sentence is only dropped from a meaning when a rule clearly puts it in another one.
-const MOVE = new Set(['行く','来る','帰る','着く','入る','戻る','出かける','向かう','乗る','上がる','登る','出る','到着','移る','引っ越す','通う','寄る','届く','近づく','逃げる','飛ぶ','走る','歩く','送る','運ぶ','入れる','置く','かける','座る','泊まる']);
-const EXIST = new Set(['ある','いる','住む','残る','存在','並ぶ','いらっしゃる','おる','暮らす','勤める','泊まる']);
-const TIME = /^(時|分|日|月|年|曜日|週|朝|昼|夜|晩|夕方|午前|午後|頃|ごろ|時間|秒|春|夏|秋|冬|今日|明日|昨日|毎日|毎朝|毎晩|週末|最初|最後|後|前|時代|間|うち)$/;
-const MEANS = new Set(['バス','電車','車','自転車','飛行機','タクシー','地下鉄','船','新幹線','ペン','鉛筆','箸','はし','手','日本語','英語','言葉','電話','メール','ナイフ','はさみ','カード','現金','歩き','足','声','テレビ','ラジオ','インターネット','ネット','パソコン','コンピューター','機械','道具','方法','フランス語','中国語','ドイツ語','スペイン語','韓国語','ひらがな','漢字','手紙','木','紙','石','材料','円','ドル','クレジットカード']);
+const MOVE = new Set(['並べる','留まる','止まる','富む','乗り換える','行く','来る','帰る','着く','入る','戻る','出かける','向かう','乗る','上がる','登る','出る','到着','移る','引っ越す','通う','寄る','届く','近づく','逃げる','飛ぶ','走る','歩く','送る','運ぶ','入れる','置く','かける','座る','泊まる']);
+const EXIST = new Set(['ある','いる','住む','残る','存在','並ぶ','いらっしゃる','おる','暮らす','勤める','泊まる','写る','映る','寝そべる','寝る','横たわる','載る','倒れる','眠る','寝転ぶ','転がる']);
+const TIME = /^(時|とき|分|日|月|年|曜日|週|朝|昼|夜|晩|夕方|午前|午後|頃|ごろ|時間|秒|春|夏|秋|冬|今日|明日|昨日|毎日|毎朝|毎晩|週末|最初|最後|後|前|時代|間|うち)$/;
+const MEANS = new Set(['バス','電車','車','自転車','飛行機','タクシー','地下鉄','船','新幹線','ペン','鉛筆','箸','はし','手','日本語','英語','言葉','電話','メール','ナイフ','はさみ','カード','現金','歩き','足','声','テレビ','ラジオ','インターネット','ネット','SNS','LINE','ブログ','ツイッター','アプリ','サイト','ウェブ','パソコン','コンピューター','機械','道具','方法','フランス語','中国語','ドイツ語','スペイン語','韓国語','ひらがな','漢字','手紙','木','紙','石','材料','円','ドル','クレジットカード']);
 const SCOPE_N = /^(中|うち|世界|クラス|家族|町|全部|全員|みんな|国|日本|学校|会社|チーム|グループ|中学|高校|大学|村|市|県|東京|中で)$/;
-const QUOTE = new Set(['言う','思う','聞く','書く','考える','呼ぶ','答える','話す','伝える','叫ぶ','信じる','感じる','約束','説明','頼む','決める','いう','申す','おっしゃる','言える','思える','わかる','分かる','知る','認める','思い込む','判断','主張','述べる','尋ねる','宣言','聞こえる','見る','呼ばれる','称する']);
+const QUOTE = new Set(['思い出す','言う','思う','聞く','書く','考える','呼ぶ','答える','話す','伝える','叫ぶ','信じる','感じる','約束','説明','頼む','決める','いう','申す','おっしゃる','言える','思える','わかる','分かる','知る','認める','思い込む','判断','主張','述べる','尋ねる','宣言','聞こえる','見る','呼ばれる','称する']);
 const WITH = new Set(['話す','会う','結婚','遊ぶ','一緒','けんか','喧嘩','別れる','似る','比べる','戦う','踊る','違う','付き合う','相談','約束','話し合う','出会う','仲良く','友達','協力','競争','握手','交換']);
 const KNOW = new Set(['分かる','わかる','知る','覚える','忘れる','聞く','調べる','考える','教える','尋ねる','決める','確かめる','気づく','言う','わからない','見る']);
 const STATE = new Set(['結婚','知る','住む','持つ','着る','似る','死ぬ','来る','行く','帰る','起きる','止まる','開く','閉まる','太る','痩せる','やせる','疲れる','壊れる','覚える','座る','立つ','付く','つく','消える','終わる','始まる','残る','曲がる','入る','出る','乾く','濡れる','冷える','晴れる','曇る','混む','空く','かかる','掛かる','似合う','持っ','勤める','離れる','並ぶ','落ちる','割れる','汚れる','生きる','咲く']);
 const nextVerb = (T, i, n = 6) => { for (let j = i + 1; j < T.length && j <= i + n; j++) { if (T[j].p === '動詞') return T[j]; if (T[j].p === '記号' && /[。！？!?、]/.test(T[j].s)) return null; } return null; };
+const nextNoSpace = (T, i) => { for (let j = i + 1; j < T.length; j++) if (!(T[j].p === '記号' && T[j].p1 === '空白')) return T[j]; return null; };
+const verbBeforeStop = (T, i) => { for (let j = i + 1; j < T.length && j < i + 16; j++) { if (T[j].p === '動詞' && T[j].p1 !== '非自立') return true; if (T[j].p === '記号' && /[。！？!?]/.test(T[j].s)) return false; } return false; };
 const prevContent = (T, i) => { for (let j = i - 1; j >= 0; j--) if (T[j].p !== '記号') return T[j]; return null; };
 const isEnd = (T, i) => { for (let j = i + 1; j < T.length; j++) { if (T[j].p === '記号') return !/^[、,，]$/.test(T[j].s); if (T[j].p === '助詞' && T[j].p1 === '終助詞') continue; return false; } return true; };
 const R = {
   'に': (T, i) => {
     const pv = prevContent(T, i), nv = nextVerb(T, i, 8);
+    if (pv && /^(始め|初め|はじめ)$/.test(pv.b) && T[i - 1] === pv) return 'n5-005';   // はじめに: at first
     if (pv && (TIME.test(pv.b) || TIME.test(pv.s) || (pv.b.length > 1 && /(日|朝|晩|夜|年|月|週)$/.test(pv.b)) || /(末|初め|中旬|上旬|下旬|以前|以後|直前|直後|時期|季節|世紀|日曜|月曜|火曜|水曜|木曜|金曜|土曜)$/.test(pv.b))) return 'n5-005';
+    if (pv && /^(ほか|他)$/.test(pv.b) && nv && EXIST.has(nv.b)) return 'n5-006';   // 写真の他にも〜があります: there are also others
     if (pv && (/的$/.test(pv.b) || /^(現実|実際|本当|一緒|ほか|他|別|普通|特別|基本|結果|一般|全体|原則)$/.test(pv.b))) return 'adv';   // 結果的には / 現実には / 一緒に: manner, not a place
     if (nv && EXIST.has(nv.b)) return 'n5-006';
+    if (pv && (pv.s === 'こと' || pv.b === 'こと') && T.slice(i + 1, i + 4).map(x => x.s).join('').startsWith('気が') ) return 'n5-007';   // ことに気がつく: what was noticed
+    { const pa = nextVerb(T, i, 8), at = pa ? T.indexOf(pa) : -1; if (at >= 0 && T[at + 1] && T[at + 1].p === '動詞' && T[at + 1].p1 === '接尾' && /^(れる|られる)$/.test(T[at + 1].b)) return 'n5-007'; }   // 警察官に囲まれる: who does it to them
+    const nvS = (() => { for (let j = i + 1; j < T.length; j++) { if (T[j].p === '動詞') return T[j]; if (T[j].p === '記号' && /[。！？!?]/.test(T[j].s)) return null; } return null; })();   // past commas: アメリカに、「…」ができました
+    if (nvS && nvS.b === 'できる' && pv && (pv.p2 === '地域' || /(国|州|県|市|町|村|駅)$/.test(pv.b))) return 'n5-006';   // アメリカに橋ができた: where it now is
+    if (pv && /^(写真|画像|絵|図|地図|画面|動画|映像)$/.test(pv.b) && T[i + 1] && T[i + 1].s === 'は') return 'n5-006';   // 写真には…写っている: where in the picture
+    if (T[i + 1] && T[i + 1].s === 'は') { const nvC = (() => { for (let j = i + 2; j < T.length && j < i + 60; j++) { if (T[j].p === '動詞' && EXIST.has(T[j].b)) return T[j]; if (T[j].p === '記号' && /[。！？!?]/.test(T[j].s)) return null; } return null; })(); if (nvC && EXIST.has(nvC.b)) return 'n5-006'; }   // 森林エリアには、…もあった: the verb comes after the comma
+    if (pv && /(掲示板|黒板|看板|ボード|壁)$/.test(pv.b) && T[i + 1] && /^[、「]$/.test(T[i + 1].s) && T.slice(i + 2, i + 30).some(x => x.p === '動詞' && /^(書く|貼る|はる|載る)$/.test(x.b))) return 'n5-006';   // 掲示板に、「…」と書いてあった: where it is written
+    if (pv && (pv.p1 === '固有名詞' || pv.p2 === '地域' || /(人|国)$/.test(pv.b)) && (() => { for (let j = i + 1; j < T.length && j < i + 16; j++) { if (T[j].p === '記号' && /[。！？!?]/.test(T[j].s)) return false; if (T[j].p === '動詞' && /^(言う|頼む|求める|伝える|訴える|要求|呼びかける)$/.test(T[j].b)) return true; } return false; })()) return 'n5-007';   // ロシアに、戦いをやめるように意見を言う: aimed at them
+    if (pv && /^(会議|会|大会|試合|式|授業|イベント|集まり|パーティー|ミーティング|講義|会合)$/.test(pv.b) && T[i + 1] && T[i + 1].s === 'は' && T.slice(i + 2, i + 16).some(x => /^(参加|出席|出る|来る|行く)/.test(x.b))) return 'n5-004';   // 会議には参加: to the meeting
     if (nv && MOVE.has(nv.b)) return 'n5-004';
-    if (nv && ['あげる','くれる','もらう','やる','会う','聞く','言う','教える','見せる','渡す','電話','頼む','話す','書く','貸す','借りる','答える','返す','質問','手紙','知らせる','伝える','売る','似る','頼る','勝つ','負ける','従う','反対','賛成','感謝','注意','説明','紹介','連絡'].includes(nv.b)) return 'n5-007';
+    if (nv && ['あげる','くれる','もらう','やる','会う','聞く','言う','教える','見せる','渡す','電話','頼む','話す','書く','貸す','借りる','答える','返す','質問','手紙','知らせる','伝える','売る','似る','頼る','勝つ','負ける','従う','反対','賛成','感謝','注意','説明','紹介','連絡','捕まる','つかまる','濡れる','ぬれる'].includes(nv.b)) return 'n5-007';   // ロシアに捕まっている: held by (who does it to them)
+    if (pv && /^(上|下|中|前|後ろ|横|隣|間|そば|まわり|周り)$/.test(pv.b) && T[i - 1] === pv && T[i - 2] && T[i - 2].s === 'の') return 'n5-006';   // 道路の上に橋を作る, 橋の上には木が: where something is
+    if (pv && pv.p === '名詞' && /^(人|女|男|子|子供|友達|友人|先生|母|父|彼|彼女|みんな|皆|客|お客|相手|外国人|日本人|学生|家族|兄|姉|弟|妹)$/.test(pv.b)) return 'n5-007';   // 外国の人にも人気: to / for people
+    if (pv && T[i - 1] === pv && nv && (/^(皆さん|みなさん|皆様|みなさま|我々|私|僕|俺|あたし|あなた|貴方|お前|君|彼|彼女|私たち|僕たち)$/.test(pv.b) || (pv.p1 === '接尾' && /^(さん|君|くん|ちゃん|様|氏)$/.test(pv.b)))) return 'n5-007';   // 皆さんにおごる, 小道君に言う: to people
+    if (pv && T[i - 1] === pv && nv && /^(ある|いる|おる|無い|ない)$/.test(nv.b) && /^(所|ところ|場所|辺り|あたり|近く|庭|部屋|家|町|道|隅|端|奥|中|外)$/.test(pv.b)) return 'n5-006';   // あんな所にお墓があった: where something is
     return null;
   },
   'で': (T, i) => {
     const pv = prevContent(T, i), rest = T.slice(i + 1, i + 6).map(x => x.b).join('');
     if (pv && SCOPE_N.test(pv.b) && /一番|いちばん|最も|もっとも|最高|最初/.test(rest)) return 'n5-011';
-    if (pv && (MEANS.has(pv.b) || /語$/.test(pv.b))) return 'n5-010';
-    if (pv && (pv.p1 === '固有名詞' || /^(家|部屋|学校|会社|駅|店|図書館|公園|病院|銀行|レストラン|食堂|教室|台所|庭|外|中|ここ|そこ|あそこ|どこ|町|海|川|山|空港|ホテル|大学|東京|日本|アメリカ|喫茶店|郵便局|デパート|映画館|スーパー|プール|道|前|後ろ|隣|近く|向こう)$/.test(pv.b))) return 'n5-009';
+    if (pv && /^(みんな|皆|皆さん|全員)$/.test(pv.b)) return 'n5-010';   // みんなで話す: all together
+    if (pv && (MEANS.has(pv.b) || MEANS.has(pv.s) || /語$/.test(pv.b))) return 'n5-010';
+    if (pv && /^(全部|ぜんぶ|合計|全体|全員|総計)$/.test(pv.b)) return 'n5-010';   // ぜんぶで 29,500円: in total
+    if (pv && pv.p === '助詞' && /^(だけ|のみ)$/.test(pv.s)) return 'n5-009';   // 日本だけで売っている: where
+    if (pv && pv.p1 === '接尾' && /^(州|県|市|町|村|区|都|府|国)$/.test(pv.b)) return 'n5-009';   // カリフォルニア州では
+    if (pv && (pv.p1 === '固有名詞' || /^(家|部屋|学校|会社|駅|店|図書館|公園|病院|銀行|レストラン|食堂|教室|台所|庭|外|中|ここ|そこ|あそこ|どこ|町|海|川|山|空港|ホテル|大学|東京|日本|アメリカ|喫茶店|郵便局|デパート|映画館|スーパー|プール|道|前|後ろ|隣|近く|向こう|そば|側|周り|辺り|付近|横|ホーム|改札|空港|街|通り|広場|公園|ビル)$/.test(pv.b))) return 'n5-009';
+    if (pv && (pv.p2 === '地域' || /.(場|館|所|園|室|店|屋|院|駅|港|島|森|林|池|湖|畑|席|寺|社|宿|寮|塔|丘|内|地)$/.test(pv.b))) return 'n5-009';   // other places
+    if (pv && T[i - 1] === pv && /(賞|大会|試合|会議|祭|レース|選手権|コンテスト|オリンピック)$/.test(pv.b)) return 'n5-009';   // 天皇賞で当てた: at an event
+    if (pv && T[i - 1] === pv && /^(これ|それ|あれ|此れ|其れ)$/.test(pv.b) && T[i + 1] && T[i + 1].s !== 'は' && verbBeforeStop(T, i)) return 'n5-010';   // これでお願いします: with this
+    if (pv && pv.p === '名詞' && pv.p1 !== '非自立' && pv.p1 !== '代名詞' && pv.p1 !== '形容動詞語幹' && !(T[i - 1] && /^[)）]$/.test(T[i - 1].s)) && verbBeforeStop(T, i)) return 'n5-010';   // 気持ちで作った, パステルカラーで描いてある: by / with / in
     return null;
   },
   'と': (T, i) => {
@@ -104,6 +131,7 @@ const R = {
     const pv = prevContent(T, i), nx = T[i + 1];
     if (isEnd(T, i)) return 'n5-020';
     if (nx && nx.b === 'どう') return 'n4-004';
+    if (pv && pv.s === 'の' && pv.p === '名詞' && pv.p1 === '非自立') return 'n4-004';   // 誰なのか知りません: the question word sits inside の+か, so the comma after か doesn't end it
     if (pv && pv.p === '名詞' && nx && nx.p === '名詞') return 'n5-021';
     const nv = nextVerb(T, i, 5); if (nv && KNOW.has(nv.b)) return 'n4-004';
     if (pv && ['何','誰','どこ','いつ','なぜ','どう','どれ','どちら','どんな','いくら','いくつ'].includes(pv.b)) return null;
@@ -112,7 +140,8 @@ const R = {
   'でも': (T, i) => {
     const rest = T.slice(i + 2, i + 10).map(x => x.s).join('');
     const pv = prevContent(T, i);
-    if (pv && ['何','誰','どこ','いつ','どれ','どちら','どんな','いくら'].includes(pv.b)) return 'any';   // question word + でも is its own point
+    if (pv && ['何','誰','どこ','いつ','どれ','どちら','どんな','いくら'].includes(pv.b)) return 'any';
+    if (pv && pv.b === '中') return 'n4-006';   // 忙しい毎日の中でも: even among   // question word + でも is its own point
     if (/ませんか|ましょう|ようか|ようよ|たらどう|はどう|ない？|ないか/.test(rest)) return 'n5-031';
     if (/ても|でも/.test(T.slice(i - 1, i + 1).map(x => x.s).join('')) && pv && pv.p === '動詞') return 'other';
     return null;
@@ -125,10 +154,11 @@ const R = {
   'な': (T, i) => T[i].p === '助詞' && T[i].p1 === '終助詞' ? (prevContent(T, i) && prevContent(T, i).cf === '基本形' && prevContent(T, i).p === '動詞' ? 'n4-015' : 'other') : T[i].p === '助動詞' ? 'n5-073' : null,
   'そうだ': (T, i) => { const t = T[i]; if (t.p2 === '助動詞語幹') return t.p1 === '特殊' ? 'n4-080' : 'n4-079'; const pv = prevContent(T, i); return pv && (pv.cf === '基本形' || pv.s === 'た' || pv.s === 'だ') ? 'n4-080' : 'n4-079'; },
   'らしい': (T, i) => T[i].p === '助動詞' ? 'n4-083' : 'n3-016',
-  'ために': (T, i) => { const pv = prevContent(T, i); if (!pv) return null; if (pv.s === 'た' || pv.s === 'だ' || pv.p === '形容詞' || (pv.p === '助動詞' && pv.b === 'ない') || pv.p1 === '形容動詞語幹') return 'n3-061'; if (pv.p === '動詞' && pv.cf === '基本形') return 'n4-054'; return null; },
+  'ために': (T, i) => { const pv = prevContent(T, i); if (!pv) return null; if (pv.s === 'た' || pv.s === 'だ' || pv.p === '形容詞' || (pv.p === '助動詞' && pv.b === 'ない') || pv.p1 === '形容動詞語幹') return 'n3-061'; if (pv.p === '動詞' && pv.cf === '基本形') return 'n4-054'; if (pv.s === 'の' && pv.p === '助詞') return 'n4-054'; return null; },   // 動物のための: for (the sake of)
   'のに': (T, i) => { const rest = T.slice(i + 1, i + 6).map(x => x.b).join(''); if (/使う|必要|便利|いい|良い|かかる|役立つ|役に立つ|十分|足りる|ちょうど|最適|適する|向く|不便/.test(rest)) return 'n3-064'; if (isEnd(T, i + 1)) return 'n4-055'; const pv = prevContent(T, i); return pv && (/^(た|だ|な|ない|なかっ|ん|ず)$/.test(pv.s) || (pv.p === '形容詞' && pv.cf === '基本形') || (pv.p === '動詞' && pv.p1 === '非自立' && pv.cf === '基本形')) ? 'n4-055' : null; },
   'ながら': (T, i) => { const pv = prevContent(T, i), nx = T[i + 1]; if (nx && nx.s === 'も') return 'n2-061'; if (pv && (pv.p1 === '形容動詞語幹' || pv.p === '名詞' || pv.p === '形容詞' || (pv.p === '動詞' && pv.b === 'いる'))) return 'n2-061'; if (pv && pv.p === '動詞') return 'n4-066'; return null; },
-  'られる': (T, i) => { if (T[i].s[0] === 'れ') return 'n4-029'; const before = T.slice(0, i).some(x => x.p === '助詞' && x.s === 'に' && x.p1 === '格助詞'), after = T.slice(i, i + 4).some(x => x.b === 'ない' || x.b === 'ぬ' || x.s === 'ん'); if (before && !after) return 'n4-029'; if (after && !before) return 'n4-021'; return null; },
+  'られる': (T, i) => { if (T[i].s[0] === 'れ') return 'n4-029'; const before = T.slice(0, i).some(x => x.p === '助詞' && x.s === 'に' && x.p1 === '格助詞'), after = T.slice(i, i + 4).some(x => x.b === 'ない' || x.b === 'ぬ' || x.s === 'ん'); if (before && !after) return 'n4-029'; if (after && !before) return 'n4-021'; if (!before && !after && T[i + 1] && T[i + 1].s === 'た' && T[i - 1] && T[i - 1].p === '動詞') return 'n4-029'; return null; },   // 寄せられた, no clue either way: past られた is far more often the passive
+
   'ている': (T, i, j) => { let v = null; for (let k = i - 1; k >= 0 && k >= i - 3; k--) if (T[k].p === '動詞' || T[k].p1 === 'サ変接続') { v = T[k]; break; } if (v && STATE.has(v.b)) return 'n5-063'; return null; },
 };
 // which form-key a point belongs to, and the sibling ids
@@ -139,11 +169,11 @@ const atEnd = (T, i) => { for (let j = i + 1; j < T.length; j++) { if (T[j].p ==
 const span = (T, a, b) => [T[a].st, T[b].st + T[b].s.length];
 const CUSTOM = {
   'n5-045': (T, F = 0) => { for (let i = Math.max(0, F); i < T.length; i++) if (T[i].p === '動詞' && T[i].p1 === '自立' && T[i].cf === '基本形') return { at: [span(T, i, i)], i0: i, i: i }; return null; },
-  'n5-047': (T, F = 0) => { for (let i = Math.max(1, F); i < T.length; i++) if (T[i].p === '助動詞' && T[i].b === 'た' && T[i].cf !== '仮定形' && (T[i - 1].p === '動詞' || T[i - 1].p === '形容詞' || T[i - 1].p === '助動詞')) return { at: [span(T, i - 1, i)], i0: i - 1, i: i }; return null; },
+  'n5-047': (T, F = 0) => { for (let i = Math.max(1, F + 1); i < T.length; i++) if (T[i].p === '助動詞' && (T[i].b === 'た' || (T[i].s === 'だ' && T[i - 1].p === '動詞' && T[i - 1].cf === '連用タ接続')) && T[i].cf !== '仮定形' && (T[i - 1].p === '動詞' || T[i - 1].p === '形容詞' || T[i - 1].p === '助動詞')) return { at: [span(T, i - 1, i)], i0: i - 1, i: i }; return null; },
   'n5-071': (T, F = 0) => { for (let i = Math.max(0, F); i < T.length; i++) if (T[i].p === '形容詞' && T[i].p1 === '自立') { let j = i; while (j + 1 < T.length && T[j + 1].p === '助動詞' && T[j + 1].cf !== '仮定形' && /^(ない|た|です)$/.test(T[j + 1].b)) j++; return { at: [span(T, i, j)], i0: i, i: j }; } return null; },
   'n5-072': (T, F = 0) => { for (let i = Math.max(0, F); i + 1 < T.length; i++) if (T[i].p1 === '形容動詞語幹' && T[i + 1].p === '助動詞' && T[i + 1].b === 'だ' && T[i + 1].cf !== '体言接続') { let j = i + 1; while (j + 1 < T.length && T[j + 1].p === '助動詞' && T[j + 1].cf !== '仮定形' && /^(ない|た)$/.test(T[j + 1].b)) j++; return { at: [span(T, i, j)], i0: i, i: j }; }
     for (let i = Math.max(0, F); i + 1 < T.length; i++) if (T[i].p1 === '形容動詞語幹' && T[i + 1].s === 'じゃ') { let j = i + 1; while (j + 1 < T.length && /^(ない|なかっ|た)$/.test(T[j + 1].s)) j++; return { at: [span(T, i, j)], i0: i, i: j }; } return null; },
-  'n4-029': (T, F = 0) => { for (let i = Math.max(1, F); i < T.length; i++) if (T[i].p === '動詞' && T[i].p1 === '接尾' && (T[i].b === 'れる' || T[i].b === 'られる') && T[i - 1].p === '動詞') return { at: [span(T, i - 1, i)], i0: i, i: i }; return null; },
+  'n4-029': (T, F = 0) => { for (let i = Math.max(1, F); i < T.length; i++) if (T[i].p === '動詞' && T[i].p1 === '接尾' && (T[i].b === 'れる' || T[i].b === 'られる') && T[i - 1].p === '動詞') { const ta = T[i + 1] && T[i + 1].p === '助動詞' && T[i + 1].s === 'た' ? 1 : 0; return { at: [span(T, i - 1, i + ta)], i0: i, i: i + ta }; } return null; },   // された, 囲まれた: the bar takes the past た with it
   'n4-024': (T, F = 0) => { for (let i = Math.max(1, F); i < T.length; i++) if (T[i].p === '助動詞' && (T[i].b === 'う' || T[i].b === 'よう') && T[i - 1].p === '動詞') return { at: [span(T, i - 1, i)], i0: i - 1, i: i }; return null; },
 };
 CUSTOM['n4-021'] = CUSTOM['n4-029'];   // potential 〜られる is tagged the same; the rule below splits them
@@ -200,7 +230,7 @@ const CASUAL_RULES = {
     for (let i = Math.max(0, F); i < T.length; i++) {
       const t = T[i];
       if (i > 0 && t.p2 === '助数詞' && sp.has(t.s) && (T[i - 1].p2 === '数' || T[i - 1].p1 === '数' || /^[0-9０-９一二三四五六七八九十百千何]+$/.test(T[i - 1].s))) return { at: [CSPAN(T, i, i)], i0: i, i: i };
-      if (sp.has('つ') && /^([一二三四五六七八九いくなん何]|ひと|ふた|みっ|よっ|いつ|むっ|なな|やっ|ここの)つ$/.test(t.s)) return { at: [[t.st + t.s.length - 1, t.st + t.s.length]], i0: i, i: i };
+      if (sp.has('つ') && /^([一二三四五六七八九くなん何]|いく|ひと|ふた|みっ|よっ|むっ|なな|やっ|ここの)つ$/.test(t.s)) return { at: [[t.st + t.s.length - 1, t.st + t.s.length]], i0: i, i: i };
     }
     return null;
   },
@@ -243,15 +273,26 @@ const T0 = c => c.T[c.i0];
 const nxText = c => c.after.map(x => x.s).join('');
 // misreadings caught by what the matched word really is: each returns true to reject (T tokens, i0 first matched token, i last)
 const SUFFIXED = (c, re, bad) => c.t0.p1 === '接尾' ? !re.test(c.t0.r || '') : bad.test(c.t0.s);   // a suffix word must be read the suffix way; a whole word (作家, 医者) passes unless it is one of the look-alikes   // 力なき者 (もの) is not しゃ
+const PERCEIVE_RE = /^(見る|見かける|見つける|見つかる|見られる|聞く|聞かれる|捕まる|捕まえる|襲う|襲われる|助ける|邪魔|目撃|発見|拝見|逮捕|現れる|通る|呼ぶ|呼び止める|驚かす|呼ぶ)$/;
+const nextVerbOf = c => { const v = nextVerb(c.T, c.T.indexOf(c.last), 6); return v ? v.b : ''; };
 const REJECT = {
+  'n3-032': c => /物/.test(c.text.slice(c.a0, c.a1)),                                                                // つまらない物です is the noun 物
+  'n4-018': c => /^の(で|でも|では)/.test(c.text.slice(c.a0, c.a1)) && !/^のでは?(ある|す|しょ)/.test(c.text.slice(c.a0)),   // ので "because" is not のだ: the で matched だ by its base form
+  'n2-005': c => !!c.pv && c.pv.p === '名詞' && c.pv.s !== 'の',   // ネット上では is "on the net", not 〜上で "after doing" (調査の上で / した上で still match)
+  'n2-006': c => !!c.pv && (c.pv.s === 'の' || c.pv.p === '名詞'),                                                  // 〜上に "in addition to" follows a clause; 道路の上に is "on top of"
+  'n4-105': c => (!!c.pv && c.pv.p === '助詞') || (() => { const k = c.T.indexOf(c.last), b = c.T[k - 1]; return !!b && (b.s === 'こと' || b.b === 'こと' || (b.s === 'の' && b.p1 === '非自立')); })(),                                                                       // AはBが: not では / には (州では…動物たちがすむ, 上には…草が)
   'n4-085': c => (!!c.pv && /^(誰|何|どこ|いつ|どれ|どちら|どっち)$/.test(c.pv.s)) ,   // 誰かも分からない is か + も; かもしれません is its own point
   'n4-056': c => !!c.nx && c.nx.s === 'は',                                                                          // のでは is a different ending
-  'n2-003': c => !(c.pv && c.pv.p === '動詞' && /^(基本形|連用タ接続)$/.test(c.pv.cf)) && !(c.pv && c.pv.s === 'た'),   // 〜た以上 "now that"; not 以上の10枚 / 150名以上 / これ以上 / 話は以上だ
+  'n3-105': c => !!c.pv && (c.pv.p1 === '数' || /[0-9０-９一二三四五六七八九十百千万]$/.test(c.pv.s)),   // 思った以上に, not 150名以上に ("at least")
+  'n3-009': c => !!c.pv && /^(何|誰|どれ|どこ|いつ|どちら|どっち|どの|いくつ|だれ|なに|なん|どなた)$/.test(c.pv.b) || !!c.pv && /^(どれ|どこ|いつ|どちら|どっち|だれ)$/.test(c.pv.s),   // どれも…よりも: どれも is "any", not the first も of 〜も〜も
+  'n5-033': c => !!c.pv && c.pv.p === '動詞',   // the だ of 富んだ is the past ending, not the copula
+  'n2-003': c => c.text.slice(c.a1, c.a1 + 1) === 'に' || !(c.pv && c.pv.p === '動詞' && /^(基本形|連用タ接続)$/.test(c.pv.cf)) && !(c.pv && c.pv.s === 'た'),   // 〜た以上 "now that"; not 以上の10枚 / 150名以上 / これ以上 / 話は以上だ
   'n4-001': c => !!c.nx && c.nx.s === 'は' && c.t0.s === 'と',                                                  // the と of とは is not a quotation marker
   'n1-040': c => !!c.nx && (c.nx.p !== '記号' || c.nx.p1 === '空白'),                                                               // 〜とは as "to think that…!" ends the clause; とは言ってない / 昨日とは真逆 are と + は
   'n5-049': c => c.t0.s === 'で' && ((!!c.nx && /^ござ/.test(c.nx.s)) || (!!c.pv && c.pv.b === 'こと')),   // same two for the て/で-form
   'n5-074': c => (!!c.nx && /^ござ/.test(c.nx.s)) || (!!c.pv && c.pv.b === 'こと'),                           // でございます and ことで are the copula / で particle
-  'n5-019': c => !c.nx || c.nx.p === '記号' || /^(ばっ|がっ|ば)$/.test(c.nx.s) || (!!c.pv && /^(何|どれ|これ|それ|あれ|誰|どこ|写真)$/.test(c.pv.s)),   // Kansai や (何や, どれや, 写真や) is the copula, not "A and B"
+  'kan-003': c => c.t0.p === '動詞',   // やんで (止む) is a verb, not Kansai やん
+  'n5-019': c => !c.nxs || (c.nxs.p === '記号' && !/^[、,，]$/.test(c.nxs.s)) || /^(ばっ|がっ|ば)$/.test(c.nxs.s) || (!!c.pv && /^(何|どれ|これ|それ|あれ|誰|どこ|写真)$/.test(c.pv.s)),   // Kansai や (何や, どれや, 写真や) is the copula, not "A and B"
   'n5-045': c => c.t0.s === 'おう' || c.t0.s === 'ああ',                                                     // おう is a greeting here
   'n5-004': c => !!c.pv && /^(ホント|本当|ほんと)$/.test(c.pv.s),                                           // ホントに is an adverb
   'n2-040': c => /[一-鿿]/.test(c.text.slice(c.a0, c.a1)),                                                         // せいか in kana, not 成果
@@ -268,17 +309,25 @@ const REJECT = {
   'n3-060': c => !(c.pv && (c.pv.p1 === '数' || /[0-9０-９一二三四五六七八九十]$/.test(c.pv.s))),                       // 〜おきに after a number, not お気に
   'n2-036': c => !(c.pv && (c.pv.p === '動詞' || c.pv.p1 === 'サ変接続') && c.pv.s !== '手当'),                         // 〜次第 after a verb or action noun, not 手当たり次第
   'n5-075': c => c.t0.p === '助動詞',                                           // the く of たく is 〜たい, not an adverb
-  'n5-069': c => !!c.pv && c.pv.s === 'の' && c.pv.p1 === '非自立',              // the に of のに is not 〜に行く
+  'n4-092': c => !(c.pv && c.pv.p === '動詞'),   // 〜始める needs a verb stem before it; 戦争を始める is the verb 'start'
+  'n5-069': c => !!c.pv && ((c.pv.s === 'の' && c.pv.p1 === '非自立') || (c.pv.p === '名詞' && (c.pv.p2 === '地域' || /.(館|港|駅|店|屋|院|園|場|所|空港|校|社|国|州|県|市|町|村|島|山|海|川|寺)$/.test(c.pv.s)))),              // the に of のに is not 〜に行く; a place + に行く is plain destination に
   'n3-103': c => SUFFIXED(c, /^(シャ|ジャ)$/, /^$/),                            // 者 as a suffix, not 医者 / 若者 as one word
   'n4-126': c => (!!c.pv && c.pv.s === '部') || SUFFIXED(c, /^ヤ$/, /^(部屋|母屋|小屋|屋根|屋敷|屋上|屋内|屋外|八百屋|問屋)?$/),                            // 屋 as a suffix, not 部屋
   'n3-104': c => SUFFIXED(c, /^(カ|ガ)$/, /^(実家|民家|隣家|生家|自家|大家|分家|本家|旧家|借家|空き家|持ち家|貸家|廃家|一家|家|国家)$/),                            // 家 as a suffix, not 建築家 as a noun
-  'n1-074': c => /[一-鿿]/.test(c.text.slice(c.a0, c.a1).slice(0, 1)),      // ものを in kana, not 物を
+  'n1-074': c => /[一-鿿]/.test(c.text.slice(c.a0, c.a1).slice(0, 1)) || (!!c.nxs && c.nxs.p !== '記号'),   // ものを in kana, not 物を; regret ものを ends the clause (低いものを 作った is the noun)      // ものを in kana, not 物を
   'n2-101': c => c.t0.p1 === '接尾',                                         // もので, not the suffix もの (恋愛もの)
-  'n2-100': c => !!c.nx && c.nx.p === '名詞',                                // ものの + noun is 物の
+  'n4-130': c => !(!!c.pv && (c.pv.p === '形容詞' || c.pv.p1 === '形容動詞語幹') && c.t0.p === '助動詞'),   // only the noun ending 〜さ (優しさ), not the casual filler さ
+  'cas-015': c => !!c.pv && (c.pv.p === '形容詞' || c.pv.p1 === '形容動詞語幹') && c.t0.p === '助動詞',   // 多さ: the noun ending 〜さ, not the casual filler さ
+  'n2-042': c => !!c.pv && c.pv.s === 'ため',   // ためだけに is "only in order to", not 〜だけに "precisely because"
+  'n2-002': c => !!c.pv && c.pv.p === '助詞' && c.pv.s !== 'の',   // あまり得意ではない (not very) is the adverb; 〜のあまり / 驚くあまり is the point
+  'n1-038': c => !PERCEIVE_RE.test(nextVerbOf(c)) && !/ありがとう|恐れ入|申し訳|すみません|お越し|ご苦労|感謝/.test(c.text.slice(c.a1, c.a1 + 12)),   // ところを "just as (you were) busy / caught doing" follows a noticing or interrupting verb; すばらしいところを紹介 is the noun ところ
+  'n3-084': c => !PERCEIVE_RE.test(nextVerbOf(c)) && !/来|電話|連絡|着/.test(nextVerbOf(c)),
+  'n4-082': c => !!c.pv && c.pv.p === '助詞' && /^(て|で)$/.test(c.pv.s),   // 飲んでみたい is てみる + たい, not みたいだ
+  'n2-100': c => !!(c.nxs || c.nx) && (c.nxs || c.nx).p === '名詞',                                // ものの + noun is 物の
   'n3-097': c => !!c.nx && /^(戻|返)/.test(c.nx.b || ''),                    // 元に戻す is "put back"
   'n5-078': c => !!c.nx && c.nx.p === '名詞',                                // 好き勝手
   'n4-100': c => c.last.p !== '動詞',                                        // がする, not がさ
-  'n3-014': c => c.t0.p1 === '接尾' || (!!c.nx && (c.nx.s === 'の' || c.nx.p === '名詞')),   // explanatory もの, not 恋愛もの / ものの言い方
+  'n3-014': c => c.t0.p1 === '接尾' || (!!c.nx && (c.nx.s === 'の' || c.nx.p === '名詞' || (c.nx.p === '助詞' && /^(は|が|を|も|に|で|と)$/.test(c.nx.s)))),   // もの+は/が/を is the noun 物 (ものは たくさん)   // explanatory もの, not 恋愛もの / ものの言い方
   'n1-049': c => !(c.pv && c.pv.cf === '基本形'),                            // なり after a plain-form verb
 };
 const ARB = [
@@ -342,6 +391,12 @@ function overlaps(out) {
   }
 }
 function endings(T, text, out, crossesEnd) {
+  // 売っていた: the past た belongs to ている, as it does to the passive
+  for (const o of out) if (o.id === 'n5-061' || o.id === 'n5-063') { const b = o.segs[o.segs.length - 1][1], t = T.find(x => x.st === b); if (t && t.s === 'た' && t.p === '助動詞') o.segs[o.segs.length - 1][1] = b + 1; }
+  // でしょう / ましょう / みよう: the う that ends a volitional form is part of the point that ends just before it
+  for (const o of out) { const b = o.segs[o.segs.length - 1][1], mid = T.find(x => x.st < b && x.st + x.s.length === b + 1 && x.s.endsWith('よう') && b - x.st === x.s.length - 1); if (mid && /^(でみよ|てみよ)/.test(text.slice(o.segs[0][0], b))) { o.segs[o.segs.length - 1][1] = b + 1; continue; } const t = T.find(x => x.st === b), last = T.find(x => x.st + x.s.length === b); if (t && t.s === 'う' && t.p === '助動詞' && last && (/^(でしょ|だろ|ましょ)$/.test(last.s) || /よ$/.test(last.s))) o.segs[o.segs.length - 1][1] = b + 1; }
+  // しか〜ません: the negative of しか〜ない
+  for (let i = 0; i < T.length; i++) { const t = T[i]; if (t.s !== 'しか' || t.p !== '助詞' || out.some(o => o.id === 'n5-027' && o.segs[0][0] === t.st)) continue; for (let j = i + 1; j < T.length && j < i + 8; j++) { if (T[j].p === '記号' && /[。！？!?、]/.test(T[j].s)) break; if (T[j].s === 'ませ' && T[j + 1] && T[j + 1].s === 'ん') { out.push({ id: 'n5-027', segs: [[t.st, t.st + 2], [T[j].st, T[j + 1].st + 1]], alt: -1 }); break; } } }
   for (const o of out) if (o.id === 'n4-085') { const e = o.segs[o.segs.length - 1][1], m = /^しれ(ません|ない|なかった|ないです)/.exec(text.slice(e)); if (m) { o.id = 'n4-084'; o.segs = [[o.segs[0][0], e + m[0].length]]; } }   // かもしれません is its own point
   for (let k = out.length - 1; k >= 0; k--) if (out.findIndex(q => q.id === out[k].id && q.segs[0][0] === out[k].segs[0][0]) !== k) out.splice(k, 1);
   const ov = (id, a, b) => out.some(o => o.id === id && o.segs.some(([x, y]) => x < b && y > a));
@@ -378,8 +433,10 @@ function endings(T, text, out, crossesEnd) {
       if (nx && (nx.s === 'じゃ' || nx.s === 'じゃあ') && nn && /^(ない|なかっ|ありません)/.test(nn.s)) { const [a, b] = CSPAN(T, i, i + 2); drop(['n5-036', 'n5-032'], a, b); add('n3-021', a, b, -1); }
       else if (nx && nx.p === '助動詞' && /^(です|だ|でし|だっ)/.test(nx.s) && !(nn && nn.s === 'は')) { const [a, b] = CSPAN(T, i, i + 1); add('n3-020', a, b, -1); }
     }
+    // こんなの売れるのかな: の = "a thing" after こんな / そんな, before a verb
+    if (t.s === 'の' && t.p === '名詞' && pv && /^(こんな|そんな|あんな|どんな)$/.test(pv.s) && nx && nx.p === '動詞') { const [a, b] = CSPAN(T, i, i); add('n4-002', a, b, -1); }
     // たり on its own: 付けたりとか
-    if (t.s === 'たり' && t.p === '助詞' && t.p1 === '並立助詞' && verbish(pv)) { const [a, b] = CSPAN(T, i, i); add('n5-068', a, b, -1); }
+    if (/^(たり|だり)$/.test(t.s) && t.p === '助詞' && t.p1 === '並立助詞' && (verbish(pv) || (pv && pv.s === 'ん' && T[i - 2] && T[i - 2].p === '形容詞' || (pv && pv.s === 'ん' && T[i - 2] && T[i - 2].p === '動詞')))) { const [a, b] = CSPAN(T, i, i); add('n5-068', a, b, -1); }
   }
 }
   function find(T, text, opt) {
@@ -419,12 +476,12 @@ function endings(T, text, out, crossesEnd) {
             const lab = rule(T, m.i0, m.i) || DEFAULT[grp] || null;
             if (lab !== g.id) continue;
           }
-          if (REJECT[g.id]) { const c = { T, t0: T[m.i0], last: T[m.i], nx: T[m.i + 1] || null, pv: prevContent(T, m.i0), a0: m.at[0][0], a1: m.at[m.at.length - 1][1], text }; if (REJECT[g.id](c)) continue; }
+          if (REJECT[g.id]) { const c = { T, t0: T[m.i0], last: T[m.i], nx: T[m.i + 1] || null, nxs: nextNoSpace(T, m.i), pv: prevContent(T, m.i0), a0: m.at[0][0], a1: m.at[m.at.length - 1][1], text }; if (REJECT[g.id](c)) continue; }
           const t0 = T[m.i0], one = m.at.length === 1 && m.at[0][1] - m.at[0][0] === 1;   // the match is one letter
           if (one && !/^(助詞|助動詞)$/.test(t0.p)) continue;                                  // a one-letter match is a particle or an ending, never part of a word
           if (one && g.cat !== 'Particle' && t0.p === '助詞' && /^(格助詞|並立助詞|係助詞|連体化)$/.test(t0.p1)) continue;   // case, listing, topic and possessive particles belong to the particle points
           const key = g.id + '@' + m.at[0][0]; if (seen.has(key)) continue; seen.add(key);
-          out.push({ id: g.id, segs: m.at.map(x => [x[0], x[1]]), alt: ak >= 0 ? altPick(g.alt, ak, matched(m)) : -1 });
+          out.push({ id: g.id, segs: m.at.map((x, q) => [x[0], q === m.at.length - 1 && (g.id === 'n4-050' || g.id === 'n4-032') && T[m.i + 1] && T[m.i + 1].s === 'た' && T[m.i + 1].p === '助動詞' && T[m.i + 1].st === x[1] ? x[1] + 1 : x[1]]), alt: ak >= 0 ? altPick(g.alt, ak, matched(m)) : -1 });
         }
       }
     }
@@ -445,6 +502,10 @@ function endings(T, text, out, crossesEnd) {
     const span = o => [o.segs[0][0], o.segs[o.segs.length - 1][1]], size = o => o.segs.reduce((n, x) => n + x[1] - x[0], 0);
     // a vocab-only point (Fillers) has done its job above (keeping えーと and the filler あの from being misread); the word itself is your Fillers vocab card
     for (let k = out.length - 1; k >= 0; k--) if (!(opt && opt.keepVocab) && byId.get(out[k].id) && byId.get(out[k].id).vocabOnly) out.splice(k, 1);   // tests pass keepVocab to see them
+    // 私は…使うことができました: the が belongs to こと / の (it is not the Bが of AはBが)
+    for (let q = out.length - 1; q >= 0; q--) { const o = out[q]; if (o.id !== 'n4-105' || o.segs.length < 2) continue; const k = T.findIndex(x => x.st === o.segs[o.segs.length - 1][0]), b = T[k - 1]; if (b && (b.s === 'こと' || (b.s === 'の' && b.p1 === '非自立'))) out.splice(q, 1); }
+    // 何を考えているのか(は分からない), 休みなのかもしれない: the explaining / nominalizing の is part of the か point, not a bare gap in front of it
+    for (const o of out) if ((o.id === 'n4-004' || o.id === 'n4-084') && o.segs.length === 1) { const k = T.findIndex(x => x.st === o.segs[0][0]), no = T[k - 1], bf = T[k - 2]; if (k > 1 && no.s === 'の' && no.p === '名詞' && no.p1 === '非自立' && (/^(動詞|形容詞|助動詞)$/.test(bf.p) || bf.s === 'な')) o.segs[0][0] = no.st; }
     const keep = out.filter(o => { const [a, b] = span(o), n = size(o); return !out.some(q => q !== o && size(q) > n && span(q)[0] <= a && span(q)[1] >= b && o.segs.every(([x, y]) => q.segs.some(([u, v]) => u <= x && v >= y))); });
     return keep.sort((a, b) => a.segs[0][0] - b.segs[0][0] || (b.segs[b.segs.length - 1][1] - b.segs[0][0]) - (a.segs[a.segs.length - 1][1] - a.segs[0][0]));
   }
