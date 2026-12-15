@@ -1714,6 +1714,10 @@ function unlockRow(L) {
     ${n ? `<details class="lockd"><summary class="small">Show the ${n} ${n === 1 ? "item" : "items"} not unlocked yet</summary><p class="small" style="margin:6px 0 0">Get the cards on the left to step ${REQ_STAGE} to open the cards on the right.</p>${rows}${groups.size > SHOW ? `<p class="small">and ${groups.size - SHOW} more groups</p>` : ""}</details>`
         : `<span class="small need">Everything in this level is unlocked.</span>`}</div>`;
 }
+// a flashcard step-up as a tile (Kanji stats, and Stats > All)
+const fcRd = it => it.type === "kanji" ? (it.say || it.r || [])[0] || "" : it.type === "vocab" ? (it.readings || [])[0] || "" : it.type === "radical" ? (it.r || [])[0] || "" : it.type === "katakana" ? (it.r || [])[0] || "" : "";
+const kUpCard = u => { const ci = cardIndex[u.cid], it = ci.item, rd = fcRd(it), nm = TYPE_NAME[it.type];
+  return `<button type="button" class="ucbtn" data-act="open" data-id="${esc(it.id)}" title="Open its page"><div class="tile ptile ucard" data-type="${it.type}"${askAttr(u.cid)}><span class="nchip kchip"><span class="kfull">${esc(nm)}</span><span class="kshort" aria-hidden="true">${esc(TYPE_NAME[it.type][0])}</span></span><span class="c${ucLong(it.char)}" lang="ja">${esc(it.char)}</span>${rd && rd !== it.char ? `<span class="s rd${ucLong(rd)}" lang="ja">${esc(rd)}</span>` : ""}<span class="s">Step ${u.to} · ${esc(STAGE_LABELS[u.to - 1] || "")}</span></div></button>`; };
 // ---- Database > Kanji > Stats: level progress and the nine steps (moved from the flashcards home) ----
 let kLv = null;   // level shown on Database > Kanji > Stats (null = your current level)
 function kanjiStatsHtml() {
@@ -1733,9 +1737,7 @@ function kanjiStatsHtml() {
   Object.keys(progress).forEach(cid => { if (!cardIndex[cid]) return; (Array.isArray(progress[cid].ups) ? progress[cid].ups : []).forEach(u => { if (!u || !(u.to > u.f)) return; const d = byKey.get(dkey(u.t)); if (d) d.ups.push({ cid, to: u.to, t: u.t }); }); });
   const noun = n => `${n} ${n === 1 ? "card" : "cards"}`;
   const sum = ups => ups.length ? `<table class="vsum"><tbody><tr class="tot"><td>Total</td><td>${noun(ups.length)} moved forward</td></tr></tbody></table>` : "";
-  const fcRd = it => it.type === "kanji" ? (it.say || it.r || [])[0] || "" : it.type === "vocab" ? (it.readings || [])[0] || "" : it.type === "radical" ? (it.r || [])[0] || "" : it.type === "katakana" ? (it.r || [])[0] || "" : "";
-  const upCard = u => { const ci = cardIndex[u.cid], it = ci.item, rd = fcRd(it), nm = TYPE_NAME[it.type];
-    return `<button type="button" class="ucbtn" data-act="open" data-id="${esc(it.id)}" title="Open its page"><div class="tile ptile ucard" data-type="${it.type}"${askAttr(u.cid)}><span class="nchip kchip"><span class="kfull">${esc(nm)}</span><span class="kshort" aria-hidden="true">${esc(TYPE_NAME[it.type][0])}</span></span><span class="c${ucLong(it.char)}" lang="ja">${esc(it.char)}</span>${rd && rd !== it.char ? `<span class="s rd${ucLong(rd)}" lang="ja">${esc(rd)}</span>` : ""}<span class="s">Step ${u.to} · ${esc(STAGE_LABELS[u.to - 1] || "")}</span></div></button>`; };
+  const upCard = kUpCard;
   const order = ups => ups.slice().sort((a, b) => a.to - b.to || a.t - b.t);
   const dayName = (d, k) => k === 0 ? "Today" : k === 1 ? "Yesterday" : d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
   const all = days.flatMap(d => d.ups), since = `<p class="small" style="margin:4px 0 6px">Step-ups are recorded from December 3, 2026.</p>`;
@@ -1746,7 +1748,7 @@ function kanjiStatsHtml() {
     <div class="card clay"><div style="text-align:center"><b style="font-size:20px">Progress</b><div class="small">Last 7 days</div></div>${all.length ? sum(all) : `<p class="small" style="margin:4px 0 6px">No moves forward recorded yet.</p>`}${since}
     ${days.map((d, k) => { const ups = order(d.ups); return `<div class="vday"><div class="vdh"><b>${esc(dayName(d.date, k))}</b>${ups.length ? "" : `<span class="small">No moves forward</span>`}</div>${sum(ups)}
       ${ups.length ? `<div class="tiles uctiles">${ups.map(upCard).join("")}</div>` : ""}</div>`; }).join("")}</div></div></details>`;
-  return `${todayFold}${weekFold}<details class="vfold" data-fold="koverall" ${fo("koverall")}><summary><h2 class="vsub">Overall</h2></summary><div class="col vfb" style="gap:22px">${trk.mode === "stats" ? libStripHtml(tracker.kanji || [], "kanji", false) : ""}
+  return `${todayFold}${weekFold}<details class="vfold" data-fold="koverall" ${fo("koverall")}><summary><h2 class="vsub">Overall</h2></summary><div class="col vfb" style="gap:22px">
     <section class="card night">
       <div class="lvl-head"><button class="lvarr" data-act="klv" data-v="-1" aria-label="Previous level" ${L <= 1 ? "disabled" : ""}>‹</button><strong>Level ${L}</strong><button class="lvarr" data-act="klv" data-v="1" aria-label="Next level" ${L >= cur ? "disabled" : ""}>›</button><span class="small">of ${mx} · ${esc(sg.name)}${sg.extra ? " (extra)" : ""}${L < cur ? ` · you're on Level ${cur}` : ""}</span></div>
       <div class="ruler" aria-hidden="true">${Array.from({ length: sg.last - sg.first + 1 }, (_, k) => { const i = sg.first - 1 + k; return `<span class="${i < cur ? "on" : ""}${i === L - 1 && L < cur ? " view" : ""}"></span>`; }).join("")}</div>
@@ -2160,7 +2162,7 @@ function cardTile(cid, extra, act) {
   return `<button class="tile ${extra || ""}" data-type="${it.type}"${askAttr(cid)} data-act="${plain ? "open" : "toggle-card"}" data-id="${esc(plain ? it.id : cid)}" ${plain ? "" : `aria-pressed="${pickCards.has(cid)}"`}><span class="c" lang="ja">${esc(it.char)}</span>${plain ? lines : `<span class="ans" data-act="reveal" title="Show answer">${lines}</span>`}</button>`;
 }
 const kanjiSeg = active => `<div class="seg libseg minesub" role="group" aria-label="Kanji">${[["list", "Kanji List"], ["cards", "Flashcards"]].map(([v, l]) => `<button class="${active === v ? "on" : ""}" data-act="k-shelf" data-v="${v}" aria-pressed="${active === v}">${l}</button>`).join("")}</div>`;
-const dbTabs = active => active === "stats" ? libHead("Kanji and Flashcards", kanjiSeg("cards")) : trk.mode === "dict" ? libHead("Dictionary") : trk.mode === "stats" ? libHead("Stats", `<div class="seg libseg minesub" role="group" aria-label="Stats for">${[["vocab", "Vocab and Grammar"], ["kanji", "Kanji"]].map(([c, l]) => { const on = c === "vocab" ? active !== "kanji" : active === c; return `<button class="${on ? "on" : ""}" data-act="trk-tab" data-v="${c}" aria-pressed="${on}">${l}</button>`; }).join("")}</div>`) : libHead(active === "vocab" ? "Vocab" : "Kanji and Flashcards", active === "vocab" ? "" : kanjiSeg("list"));
+const dbTabs = active => active === "stats" ? libHead("Kanji and Flashcards", kanjiSeg("cards")) : libHead(active === "vocab" ? "Vocab and Dictionary" : "Kanji and Flashcards", active === "vocab" ? "" : kanjiSeg("list"));
 function csHead() {
   return dbTabs("stats");
 }
@@ -4686,11 +4688,25 @@ function trkCompact(coll, d) {
   const card = npCard(coll === "kanji" ? "K" : "V", vN(d), head || "", vg || coll === "kanji" || !d.kanji ? "" : d.hiragana || "", vstage(d));
   return crShell(coll, key, `trow-${esc(coll)}-${esc(d.id)}`, card, coll === "vocab" && !vg ? esc(d.meaning || "") : mid, coll === "vocab" && !vg ? "" : esc(sub), trkSay(coll, d).join("|"), () => trkRow(coll, d));
 }
+// Vocab search, second half: dictionary words that are not on your list, shown under the list matches
+function trkDictHtml(q, nList) {
+  const head = `<h3 class="vsub dictsub">${nList ? "Not on your list: from the dictionary" : "Not on your list. From the dictionary:"}</h3>`;
+  if (DICT === null) { loadDict().then(() => { if (view === "tracker" && trk.tab === "vocab" && trk.q.trim() === q) renderTrackerList(); }); return `${head}${waitBar("Looking in the dictionary…")}`; }
+  if (DICT === false) return `<p class="small">The dictionary couldn't be loaded, so only your list was searched.</p>`;
+  if (!GRAMMAR) loadGrammar().then(() => { if (view === "tracker" && trk.tab === "vocab" && trk.q.trim() === q) renderTrackerList(); }, () => {});
+  const kk = knownKanjiSet(), res = dictSearch(q, 30).filter(r => !r.have).slice(0, 12);
+  if (trk.addI != null && DICT.e[trk.addI] && !res.some(r => r.i === trk.addI)) res.unshift({ i: trk.addI });
+  return res.length ? `${head}<div class="col" style="gap:8px">${res.map(r => dictRowHtml(r.i, kk) + (r.i === trk.addI ? `<div class="card" id="dadd"><b>Add to your Vocab list</b>${trkAddInner("vocab")}</div>` : "")).join("")}</div>` : "";
+}
 function renderTrackerList() {
   ["vocab", "kanji"].forEach(c => { const t = document.getElementById("ttab-" + c); if (t) t.querySelector("i").textContent = trkLoaded[c] ? tracker[c].length : ""; });
   const box = document.getElementById("tlist"); if (!box) return;
   const coll = trk.tab, rows = trkVisible(coll); trkDup = coll === "vocab" ? trkFindDups() : new Set();
-  box.innerHTML = rows.length ? rows.map(d => trkCompact(coll, d)).join("") : `${!trkLoaded[coll] ? waitBar("Loading your list…") : `<p class="small">` + ( tracker[coll].length ? "Nothing matches that search." : "Nothing here yet. Words and kanji appear automatically once you pass their lesson quiz, or add one above.") + "</p>"}`;
+  const keep = trk.addI != null ? [...box.querySelectorAll("#tadd input, #tadd select")].map(x => x.value) : null;   // keep what you typed in the Add form while the list redraws
+  const dq = coll === "vocab" ? trk.q.trim() : "";
+  const dictPart = dq ? trkDictHtml(dq, rows.length) : "";   // one search: your list first, then the dictionary
+  box.innerHTML = rows.length ? rows.map(d => trkCompact(coll, d)).join("") + dictPart : dq ? dictPart || `<p class="small">Nothing matches that search.</p>` : `${!trkLoaded[coll] ? waitBar("Loading your list…") : `<p class="small">` + ( tracker[coll].length ? "Nothing matches that search." : "Nothing here yet. Words and kanji appear automatically once you pass their lesson quiz, or add one above.") + "</p>"}`;
+  if (keep) { box.querySelectorAll("#tadd input, #tadd select").forEach((x, k) => { if (k < keep.length) x.value = keep[k]; }); const st = document.getElementById("tadd-status"); if (st) st.className = "st st-" + vclass(Number(st.value) || 0, "vocab"); }
   histScrollEnd();
 }
 // ---- Database > Stats (vocabulary) ----
@@ -4703,20 +4719,24 @@ function vocabLadder(counts, label) {   // counts[1..10], drawn like the nine st
 const vsOpen = { today: true, week: true, overall: true };   // Database > Vocabulary > Stats: which sections are open (kept while the page is open)
 document.addEventListener("toggle", e => { const d = e.target; if (d && d.matches && d.matches("details.vfold[data-fold], details.bstage[data-fold]")) vsOpen[d.dataset.fold] = d.open; }, true);
 function vocabStatsHtml(kind = "vocab") {   // kind "vocab", "grammar" or "all" (Library > Stats > Vocab and Grammar, filtered): the same sections over the chosen cards
+  if (kind === "kanji") return kanjiStatsHtml();
   const G = kind === "grammar", A = kind === "all";
-  if ((G || A) && !GRAMMAR) { loadGrammar().then(() => { if (view === "tracker" && trk.mode === "stats") renderTracker(); }).catch(() => {}); return waitBar("Loading the grammar index…"); }
+  if ((G || A) && !GRAMMAR) { loadGrammar().then(() => { if (view === "tracker" || view === "grammar") statsRedraw(); }).catch(() => {}); return waitBar("Loading the grammar index…"); }
   const vRows = G ? [] : (tracker.vocab || []), gRows = G || A ? Object.values(grData.points).filter(p => grById[p.id]) : [];
   const rows = [...vRows, ...gRows], isG = new Set(gRows), counts = Array(VMAX + 1).fill(0);
+  const kRows = A ? (tracker.kanji || []) : [];   // All also counts your kanji cards (their 9 stages sit on the same ladder; Mastered is the last bar)
   const noun = n => `${n} ${G ? (n === 1 ? "point" : "points") : A ? (n === 1 ? "card" : "cards") : (n === 1 ? "word" : "words")}`;
   const plural = G ? "Grammar points" : A ? "Cards" : "Words";
-  const upCard = u => `<button type="button" class="ucbtn" data-act="${u.g ? "lib-gram" : "vt-hist"}" data-id="${esc(u.id)}" title="${u.g ? "Open its card" : "Show its history (right-click to open it in your list)"}">${uCard(u.g ? itG(u.id) : itV(u.id), u.to)}</button>`;
+  const upCard = u => u.cid ? kUpCard(u) : `<button type="button" class="ucbtn" data-act="${u.g ? "lib-gram" : "vt-hist"}" data-id="${esc(u.id)}" title="${u.g ? "Open its card" : "Show its history (right-click to open it in your list)"}">${uCard(u.g ? itG(u.id) : itV(u.id), u.to)}</button>`;
   rows.forEach(r => { counts[Math.min(VMAX, Math.max(0, vstage(r)))]++; });
+  kRows.forEach(r => { const n = vstage(r); counts[n >= MAX_STAGE ? VMAX : n]++; });
   const legend = `<p class="small" style="margin-top:12px">D Discovering, S Studying, L Learning, M Mastered.</p>`;
   // moves forward of the last 7 calendar days, newest day first. Every stage increase is one tile.
   const dkey = t => new Date(t).toLocaleDateString("en-CA"), days = [];
   for (let k = 0; k < 7; k++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - k); days.push({ key: d.toLocaleDateString("en-CA"), date: d, ups: [] }); }
   const byKey = new Map(days.map(d => [d.key, d]));
   rows.forEach(r => (Array.isArray(r.moves) ? r.moves : []).forEach(m => { if (!m || !(m.to > m.f) || m.to < 1 || m.to > VMAX) return; const d = byKey.get(dkey(m.t)); if (d) d.ups.push({ id: r.id, g: isG.has(r), to: m.to, t: m.t }); }));
+  if (A) Object.keys(progress).forEach(cid => { if (!cardIndex[cid]) return; (Array.isArray(progress[cid].ups) ? progress[cid].ups : []).forEach(u => { if (!u || !(u.to > u.f)) return; const d = byKey.get(dkey(u.t)); if (d) d.ups.push({ cid, to: u.to, t: u.t }); }); });   // kanji flashcard step-ups
   // The daily and weekly tables only show the total
   const sum = ups => ups.length ? `<table class="vsum"><tbody><tr class="tot"><td>Total</td><td>${noun(ups.length)} moved forward</td></tr></tbody></table>` : "";
   const dayName = (d, k) => k === 0 ? "Today" : k === 1 ? "Yesterday" : d.toLocaleDateString("en-US", { weekday: "long", month: "short", day: "numeric" });
@@ -4757,9 +4777,16 @@ function vocabStatsHtml(kind = "vocab") {   // kind "vocab", "grammar" or "all" 
     ${roundsChart}
     ${byAct}</div></details>
     <details class="vfold" data-fold="overall" ${vsOpen.overall ? "open" : ""}><summary><h2 class="vsub">Overall</h2></summary><div class="col vfb">
-    ${trk.mode === "stats" ? (G ? "" : libStripHtml(vRows, "vocab", false)) + (G || A ? libStripHtml(gRows, "grammar", false) : "") : ""}
     ${G ? "" : jlptBarsHtml(vRows)}${G || A ? grJlptBarsHtml(gRows) : ""}
     <div class="card clay"><b>${plural} by stage</b><p class="small" style="margin:4px 0 12px">${noun(rows.length)} in total${counts[0] ? `, ${counts[0]} not started` : ""}.</p>${vocabLadder(counts, plural + " in each stage")}${legend}</div></div></details>`;
+}
+// The Add form: the Kanji page keeps it in a drawer; on Vocab it opens under a dictionary entry when you tap ＋ Vocab
+function trkAddInner(coll) {
+  return `${coll === "vocab" ? `<div id="dres" class="acts" style="margin-top:8px"></div>` : ""}
+      <div class="addgrid" id="tadd">${TRK_FIELDS[coll].map(([k, h]) => `<div class="field"><label>${h}</label><input class="txt" data-f="${k}" type="text" ${k === "kanji" || k === "meaning" ? "" : 'lang="ja"'} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join("")}
+        <div class="field"><label>Stage</label><select class="st st-not-started" id="tadd-status">${vstageOptions(0, 0, coll)}</select></div>
+        <div class="field"><label>Level</label>${levelSel(coll, { level: "Unknown" }, "new").replace('data-trk="level"', 'id="tadd-level"')}</div></div>
+      <div class="row addrow" style="margin-top:10px"><button class="btn primary" data-act="trk-add">Add</button>${coll === "vocab" ? `<button class="btn ghost" data-act="trk-addx">Cancel</button>` : ""}<p class="notice addnote" id="taddnote" role="status" hidden></p></div>`;
 }
 function renderTracker() {
   view = "tracker";
@@ -4768,14 +4795,9 @@ function renderTracker() {
     <p class="notice" id="trknote" role="status" hidden></p>
     ${dbTabs(coll)}
     ${trk.mode === "list" ? libStripHtml(tracker[coll] || [], coll) : ""}
-    ${trk.mode === "stats" ? `${coll === "kanji" ? kanjiStatsHtml() : `<div class="row sfil" role="group" aria-label="Show">${[["all", "All"], ["vocab", "Vocab"], ["grammar", "Grammar"]].map(([v, l]) => `<button class="chip2${(trk.sf || "all") === v ? " on" : ""}" data-act="stats-f" data-v="${v}" aria-pressed="${(trk.sf || "all") === v}">${l}</button>`).join("")}</div>${vocabStatsHtml(trk.sf || "all")}`}</div>` : trk.mode === "dict" && coll === "vocab" ? `${dictViewHtml()}</div>` : `<input class="txt" id="tq" type="text" placeholder="Search kanji, hiragana or English" value="${esc(trk.q)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    ${`<input class="txt" id="tq" type="text" placeholder="Search kanji, hiragana or English" value="${esc(trk.q)}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
     <div class="row"><span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so && so.k === k ? "on" : ""}" data-act="trk-sort" data-k="${k}">${k === "status" ? "Stage" : "Level"}${so && so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}</div>
-    <details class="card"><summary><b>Add ${coll === "vocab" ? "a word" : "a kanji"}</b></summary>
-      ${coll === "vocab" ? `<div class="field" style="margin-top:12px"><label for="dq">Look up a word</label><input class="txt" id="dq" type="text" placeholder="Search kanji, hiragana or English" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"><div id="dres" class="acts" style="margin-top:8px"></div><p class="small" style="margin-top:6px">Tap a result to fill in the word, reading and meaning. The entries come from JMdict.</p></div>` : ""}
-      <div class="addgrid" id="tadd">${TRK_FIELDS[coll].map(([k, h]) => `<div class="field"><label>${h}</label><input class="txt" data-f="${k}" type="text" ${k === "kanji" || k === "meaning" ? "" : 'lang="ja"'} autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>`).join("")}
-        <div class="field"><label>Stage</label><select class="st st-not-started" id="tadd-status">${vstageOptions(0, 0, coll)}</select></div>
-        <div class="field"><label>Level</label>${levelSel(coll, { level: "Unknown" }, "new").replace('data-trk="level"', 'id="tadd-level"')}</div></div>
-      <div class="row addrow" style="margin-top:10px"><button class="btn primary" data-act="trk-add">Add</button><p class="notice addnote" id="taddnote" role="status" hidden></p></div></details>
+    ${coll === "vocab" ? "" : `<details class="card"><summary><b>Add a kanji</b></summary>${trkAddInner(coll)}</details>`}
     <div class="card" id="tlist"></div></div>`}`;
   app.firstElementChild.insertAdjacentHTML("beforeend", coll === "vocab" ? `<p class="small prh">Each word has a stage from 0 to 10 (Learning 3 comes just before Mastered). A word can move forward at most 3 stages in any 7 days through activities and flashcards; changing the stage yourself doesn't count toward that. Your kanji flashcards only introduce a word (<b>Discovering 1</b>) and lift it one stage, once, when its cards reach step ${VOCAB_FLOOR_AT} (never past <b>Discovering 3</b>). After that, words move forward through the Practice tab or when you change the stage yourself.</p>` : `<p class="small prh">Each kanji has the same 0–9 stage as its flashcard. Changing a stage here moves the flashcard. A kanji you add by hand gets a flashcard too (or is linked to the one already in your deck).</p>`);   // the explanation sits at the bottom of the page
   renderTrackerNote(); renderTrackerList();
@@ -4783,7 +4805,7 @@ function renderTracker() {
 
 // ---- Library: tiles for each collection, and one search across words, kanji, grammar and the dictionary ----
 const lib = { q: "" };
-const PG_KANJI = { Vocab: "語", Grammar: "文", "Kanji and Flashcards": "字", Stats: "表", Dictionary: "辞", "Browser Extension": "拡", Settings: "設" };
+const PG_KANJI = { "Vocab and Dictionary": "語", Grammar: "文", "Kanji and Flashcards": "字", "Browser Extension": "拡", Settings: "設" };
 const pgTitle = (k, title) => `<div class="pgh">${k ? `<i class="pgk" lang="ja" aria-hidden="true">${k}</i>` : ""}<h2>${esc(title)}</h2></div>`;
 const libHead = (title, extra = "") => `<div class="libhead pghead">${pgTitle(PG_KANJI[title], title)}<button class="btn ghost sm back" data-act="lib-home">‹ Back</button>${extra}</div>`;
 function grJlptBarsHtml(rows) {   // how much of each JLPT level of the grammar index you've Mastered
@@ -4801,12 +4823,17 @@ function libStripHtml(rows, coll, toggle = true) {   // the stage bar, plus how 
   const tot = rows.length || 1, wk = Date.now() - 7 * DAY;
   const ups = rows.reduce((t, r) => t + (Array.isArray(r.moves) ? r.moves.filter(m => m && m.t > wk && m.to > m.f).length : 0), 0);
   const names = { "not-started": "Not started", discovered: "Discovering", studying: "Studying", learned: "Learning", mastered: "Mastered" };
-  const label = `<span>${rows.length} ${coll === "vocab" ? "vocab" : coll === "grammar" ? (rows.length === 1 ? "grammar point" : "grammar points") : "kanji"}${coll === "vocab" ? ` · this week +${ups}` : ""}</span>`;
+  const label = `<span>${rows.length} ${coll === "vocab" ? "vocab" : coll === "grammar" ? (rows.length === 1 ? "grammar point" : "grammar points") : "kanji"}${coll !== "kanji" ? ` · this week +${ups}` : ""}</span>`;
   return `<div class="card libstats">${toggle ? `<button type="button" class="libsum" data-act="lib-stats" aria-expanded="${!!trk.statsOpen}">${label}<span class="small"><span class="fl${trk.statsOpen ? " up" : ""}" aria-hidden="true">▶</span>Stats</span></button>` : `<div class="libsum">${label}</div>`}
     <div class="libstrip" aria-hidden="true">${groups.map(g => cnt[g] ? `<i class="gs-${g}" style="flex:${cnt[g] / tot}" title="${names[g]}: ${cnt[g]}"></i>` : "").join("")}</div>
     <div class="liblegend small">${groups.filter(g => cnt[g]).map(g => `<span><i class="gs-${g}"></i>${names[g]} ${cnt[g]}</span>`).join("")}</div>
-    ${toggle && trk.statsOpen ? `<div class="libfull">${coll === "vocab" ? vocabStatsHtml() : kanjiStatsHtml()}</div>` : ""}</div>`;
+    ${toggle && trk.statsOpen ? `<div class="libfull">${statsFilterHtml(coll)}${vocabStatsHtml(statsKind(coll))}</div>` : ""}</div>`;
 }
+// The Stats drawer on the Vocab, Grammar and Kanji pages: All / Vocab / Grammar / Kanji buttons (each page opens on its own)
+const trkSf = {};
+const statsKind = coll => trkSf[coll] || coll;
+const statsFilterHtml = coll => `<div class="row sfil" role="group" aria-label="Show">${[["all", "All"], ["vocab", "Vocab"], ["grammar", "Grammar"], ["kanji", "Kanji"]].map(([v, l]) => `<button type="button" class="chip2${statsKind(coll) === v ? " on" : ""}" data-act="stats-f" data-v="${v}" data-coll="${coll}" aria-pressed="${statsKind(coll) === v}">${l}</button>`).join("")}</div>`;
+function statsRedraw() { if (view === "grammar") renderGrammar(); else if (view === "tracker") renderTracker(); }
 function libResultsHtml() {
   const q = lib.q.trim(); if (!q) return "";
   const lq = q.toLowerCase(), nq = toHira(q), known = knownKanjiSet(), out = [];
@@ -4823,7 +4850,6 @@ function libResultsHtml() {
 function renderLibrary() {
   view = "library"; grSubscribe(); if (!GRAMMAR) loadGrammar().then(() => { if (view === "library" && lib.q) libRefresh(); }, () => {});
   const nv = (tracker.vocab || []).length, nk = (tracker.kanji || []).length, ng = Object.keys(grData.points).length, wk = Date.now() - 7 * DAY;
-  const ups = (tracker.vocab || []).reduce((t, r) => t + (Array.isArray(r.moves) ? r.moves.filter(m => m && m.t > wk && m.to > m.f).length : 0), 0);
   const strip = rows => { const c = [0, 0, 0, 0, 0]; rows.forEach(n => c[n === 0 ? 0 : n <= 3 ? 1 : n <= 6 ? 2 : n <= 9 ? 3 : 4]++); return rows.length ? `<span class="hbs" aria-hidden="true">${c.map((v, i) => v ? `<i class="s${i}" style="flex:${v}"></i>` : "").join("")}</span>` : ""; };
   const tile = (go, ch, name, sub, tag = "", extra = "") => `<button type="button" class="libtile" data-act="lib-go" data-v="${go}"><span class="hbk"><i lang="ja" aria-hidden="true">${ch}</i>${tag}</span><b>${name}</b><span class="small">${sub}</span>${extra}</button>`;
   const tag = (t, bg) => `<span class="tmty" style="background:${bg}" aria-hidden="true">${t}</span>`;
@@ -4832,9 +4858,9 @@ function renderLibrary() {
     <input class="txt libq" id="libq" type="search" placeholder="Search kanji, hiragana or English" value="${esc(lib.q)}" autocomplete="off" autocapitalize="off" spellcheck="false">
     <div id="libres" class="librl">${libResultsHtml()}</div>
     <div class="libtiles" id="libtiles" ${lib.q.trim() ? "hidden" : ""}>
-      ${tile("vlist", "語", "Vocab", `${nv} in your list`, tag("V", "#E9DDB4"), strip((tracker.vocab || []).map(vstage)))}${tile("glist", "文", "Grammar", `${ng} on your list · all ${GRAMMAR ? GRAMMAR.length : ""} points`, tag("G", "#A06C44"), strip(Object.keys(grData.points).map(grStage)))}
-      ${tile("klist", "字", "Kanji and Flashcards", `${nk} in your list · all cards by level`, tag("K", "#A8B83A"), strip((tracker.kanji || []).map(vstage)))}${tile("stats", "表", "Stats", `this week +${ups}`)}
-      ${tile("dict", "辞", "Dictionary", "All vocab: look up any word")}${tile("ext", "拡", "Browser Extension", "Export and import data")}</div>
+      ${tile("vlist", "語", "Vocab and Dictionary", `${nv} in your list`, tag("V", "#E9DDB4"), strip((tracker.vocab || []).map(vstage)))}${tile("glist", "文", "Grammar", `${ng} on your list · all ${GRAMMAR ? GRAMMAR.length : ""} points`, tag("G", "#A06C44"), strip(Object.keys(grData.points).map(grStage)))}
+      ${tile("klist", "字", "Kanji and Flashcards", `${nk} in your list · all cards by level`, tag("K", "#A8B83A"), strip((tracker.kanji || []).map(vstage)))}
+      ${tile("ext", "拡", "Browser Extension", "Export and import data")}</div>
     <div class="libbtns"><button type="button" class="btn libset" data-act="settings"><i lang="ja" aria-hidden="true">設</i>Settings</button></div></div>`;
   const q = document.getElementById("libq");
   q.addEventListener("input", () => { lib.q = q.value; if (lib.q.trim() && DICT === null) loadDict().then(() => { if (view === "library") libRefresh(); }); libRefresh(); });
@@ -4860,11 +4886,11 @@ app.addEventListener("click", e => {
   const a = b.dataset.act;
   if (a === "lib-home") { renderLibrary(); window.scrollTo(0, 0); }
   else if (a === "lib-go") goPage(b.dataset.v);
-  else if (a === "lib-stats") { trk.statsOpen = !trk.statsOpen; renderTracker(); }
+  else if (a === "lib-stats") { trk.statsOpen = !trk.statsOpen; statsRedraw(); }
   else if (a === "lib-word") gotoListWord(b.dataset.id);
   else if (a === "lib-kanji") { trk.tab = "kanji"; trk.mode = "list"; trk.q = ""; trk.editing = null; crOpen.add("kanji/" + b.dataset.id); renderTracker(); const el = document.getElementById("trow-kanji-" + b.dataset.id); if (el) { el.scrollIntoView({ block: "center" }); el.classList.add("flash"); setTimeout(() => el.classList.remove("flash"), 2200); } }
   else if (a === "lib-gram") grGotoCard(b.dataset.id);
-  else if (a === "lib-dadd") { const i = Number(b.dataset.i); trk.tab = "vocab"; trk.mode = "list"; trk.editing = null; renderTracker(); const d = app.querySelector("details.card"); if (d) { d.open = true; dictPick(i); d.scrollIntoView({ block: "center" }); } }
+  else if (a === "lib-dadd") dictToVocab(Number(b.dataset.i));
   syncNav();
 });
 // ---- Word look-up for the Database "Add a word" form: searches JMdict (published alongside the page), the same dictionary Jisho uses ----
@@ -4897,7 +4923,7 @@ const dictMissSoon = () => { clearTimeout(dictMissTimer); dictMissTimer = setTim
 function dictAfterMore() {   // redraw whatever was looking for a word
   if (document.getElementById("dres")) renderDictResults();
   if (view === "library" && lib.q && lib.q.trim()) libRefresh();
-  if (view === "tracker" && trk.mode === "dict") { if (document.getElementById("dicres")) renderDictView(); else renderTracker(); }
+  if (view === "tracker" && trk.mode === "list" && trk.tab === "vocab" && trk.q.trim()) renderTrackerList();
   if (view === "grammar" && gr.res) grRedraw();
 }
 // ---- Dictionary downloads: a progress bar when one takes longer than 2 seconds, and Try again if one fails ----
@@ -5008,9 +5034,9 @@ async function setOv(i, val) {   // val: "" = use the list again, else "0".."5"
   const ok = await trkWrite(() => clear ? trackerDb.doc("jlptOv/" + id).delete() : trackerDb.doc("jlptOv/" + id).set({ k: e[0][0] || "", r: e[1][0] || "", l: Number(val), t: Date.now() }));
   if (!ok) return;
   if (clear) ovMap.delete(key); else ovMap.set(key, { id, k: e[0][0] || "", r: e[1][0] || "", l: Number(val) });
-  applyOv(); renderDictView();
+  applyOv(); if (view === "tracker") renderTrackerList();
 }
-const lvName = n => n ? "N" + n : "not on the list";
+const lvName = n => n ? "N" + n : "No JLPT Level";
 // the same reference links as the Vocab list: made from the word when the row is drawn, so they add no data
 function dictLinks(e, lf) {
   const head = lf || e[1][0] || ""; if (!head) return ""; const q = encodeURIComponent(head), rom = kanaRomaji(e[1][0] || head);
@@ -5024,38 +5050,15 @@ function dictRowHtml(i, kk) {
   const notes = dictNotes(i);
   const say = e[1][0] || lf, inList = (tracker.vocab || []).some(r => trkSameVocab({ kanji: KRE.test(lf) ? lf : "", hiragana: e[1][0] || "" }, r)), isG = dictIsGrammar(e);
   const acts = `<div class="dact">${spkOk() ? `<button type="button" class="tspk" data-act="trk-spk" data-say="${esc(say)}" aria-label="Play ${esc(lf)}" title="Play audio">${SPK_SVG}</button>` : ""}<button type="button" class="dplus" data-act="${isG ? "dic-tog" : "dic-tov"}" data-i="${i}" aria-label="Add ${esc(lf)} to ${isG ? "Grammar" : "Vocab"}">＋ ${isG ? "Grammar" : "Vocab"}${!isG && inList ? " (on your list)" : ""}</button></div>`;
-  return `<div class="drow ${o ? "ov" : ""}"><div class="dw"><b lang="ja">${word}</b>${more.length ? `<span class="small" lang="ja">${esc(more.join("、"))}</span>` : ""}</div>
+  return `<div class="drow ${o ? "ov" : ""}" data-di="${i}"><div class="dw"><b lang="ja">${word}</b>${more.length ? `<span class="small" lang="ja">${esc(more.join("、"))}</span>` : ""}</div>
     <div class="dg">${esc(gloss.length > 140 ? gloss.slice(0, 139) + "…" : gloss)}${dictLinks(e, lf)}</div>${notes.length ? `<div class="small dnote" lang="ja">${notes.map(([l, t]) => `<span><b>${esc(l)}:</b> ${esc(t)}</span>`).join("")}</div>` : ""}
-    <div class="dl"><span class="small">List: ${lvName(base)}</span>${(() => { const sv = DICT.src && DICT.src.get(i); return sv && (sv[0] !== sv[1] || base !== Math.max(sv[0], sv[1])) ? `<span class="small dsrc">Waller ${sv[0] ? "N" + sv[0] : "–"} · Tagaini ${sv[1] ? "N" + sv[1] : "–"}${base !== Math.max(sv[0], sv[1]) ? " · adjusted" : ""}</span>` : ""; })()}
+    <div class="dl"><span class="small">${lvName(base)}</span>${(() => { const sv = DICT.src && DICT.src.get(i); return sv && (sv[0] !== sv[1] || base !== Math.max(sv[0], sv[1])) ? `<span class="small dsrc">Waller ${sv[0] ? "N" + sv[0] : "–"} · Tagaini ${sv[1] ? "N" + sv[1] : "–"}${base !== Math.max(sv[0], sv[1]) ? " · adjusted" : ""}</span>` : ""; })()}
 ${o ? `<span class="tag ovtag">Your level: ${lvName(cur)}</span>` : ""}</div>${acts}</div>`;
-}
-function dictResHtml() {
-  if (!DICT) return "";
-  const kk = knownKanjiSet();
-  if (trk.dshow === "mine") {
-    const list = [...ovMap.values()].map(o => ovIdx(o.k, o.r)).filter(i => i >= 0);
-    return list.length ? list.map(i => dictRowHtml(i, kk)).join("") : `<p class="small">You haven't set any levels yet. Search for a word and pick a level from its menu.</p>`;
-  }
-  const q = (trk.dq || "").trim();
-  if (!q) return `<p class="small">Search kanji, hiragana or English.</p>`;
-  const res = dictSearch(q, 50);
-  return res.length ? res.map(x => dictRowHtml(x.i, kk)).join("") : `<p class="small">No words found.</p>`;
-}
-function renderDictView() { const box = document.getElementById("dicres"); if (box) box.innerHTML = dictResHtml(); const c = document.getElementById("ovcount"); if (c) c.textContent = ovMap.size; }
-function dictViewHtml() {
-  if (!GRAMMAR) loadGrammar().then(() => { if (view === "tracker" && trk.mode === "dict") renderDictView(); }, () => {});
-  if (!DICT) { if (DICT === null) loadDict().then(() => { if (view === "tracker" && trk.mode === "dict") renderTracker(); }); return DICT === false ? `<p class="small">The dictionary couldn't be loaded.</p>` : waitBar("Loading the dictionary…"); }
-  const mine = trk.dshow === "mine";
-  const intro = `<p class="small" style="margin:8px 0 0">All ${DICT_TOTAL.toLocaleString()} words in the dictionary: the ${DICT_COMMON.toLocaleString()} most common are ready at once, and the rest load when a search needs them. "List" is the level from the two open JLPT lists combined: Jonathan Waller's and Tagaini Jisho's (the easier level wins when they differ). "Adjusted" marks words whose level was set by hand in the list review. Words with other forms (polite, casual, other spellings) keep them as notes on one card.</p>`;
-  return `<div class="row"><button class="chip2 ${mine ? "" : "on"}" data-act="dic-show" data-v="search">Search</button><button class="chip2 ${mine ? "on" : ""}" data-act="dic-show" data-v="mine">Your levels (<span id="ovcount">${ovMap.size}</span>)</button></div>
-    ${mine ? "" : `<input class="txt" id="dicq" type="text" placeholder="Search kanji, hiragana or English" value="${esc(trk.dq || "")}" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">`}
-    <div id="dicres" class="col" style="gap:8px">${dictResHtml()}</div>
-    ${intro}`;
 }
 // JLPT list progress bars (Database > Vocabulary > Stats): a word counts once it is Mastered
 let jlptTot = null;   // { 5: n5 entries, 3: n5-n3 entries }, worked out once
 function jlptBarsHtml(rows) {
-  if (!DICT) { if (DICT === null) loadDict().then(() => { if (DICT && trk.mode === "stats" && trk.tab === "vocab") renderTracker(); }); return DICT === false ? `<p class="small">The JLPT list couldn't be loaded.</p>` : waitBar("Loading the JLPT list…"); }
+  if (!DICT) { if (DICT === null) loadDict().then(() => { if (DICT && trk.statsOpen) statsRedraw(); }); return DICT === false ? `<p class="small">The JLPT list couldn't be loaded.</p>` : waitBar("Loading the JLPT list…"); }
   if (!jlptTot) { jlptTot = { 5: 0, 3: 0 }; DICT.e.forEach((e, i) => { if (DICT.grp.has(i)) return; if (e[4] === 5) jlptTot[5]++; if (e[4] >= 3) jlptTot[3]++; }); }
   const done = new Set(), inList = new Set();
   rows.forEach(r => { let i = dictLevelIdx(r.kanji || "", r.hiragana || ""); if (i < 0) return; i = dictCard(i); inList.add(i); if (vstage(r) >= VMAX) done.add(i); });
@@ -5088,9 +5091,13 @@ function dictIsGrammar(e) {
 function dictSwap(after, act, i, label) { if (!after) return; const old = document.getElementById("dswap"); if (old) old.remove();
   after.insertAdjacentHTML("afterend", `<button type="button" class="linkbtn quiet" id="dswap" data-dswap="${act}" data-i="${i}">${label}</button>`); }
 app.addEventListener("click", e => { const b = e.target.closest("[data-dswap]"); if (b) (b.dataset.dswap === "v" ? dictToVocab : dictToGrammar)(Number(b.dataset.i)); });
-function dictToVocab(i) {
-  view = "tracker"; trk.tab = "vocab"; trk.mode = "list"; trk.editing = null; renderTracker();
-  const d = app.querySelector("details.card"); if (!d) return; d.open = true; dictPick(i); dictSwap(document.getElementById("dres"), "g", i, "Add it to Grammar instead"); d.scrollIntoView({ block: "center" }); syncNav();
+function dictToVocab(i) {   // ＋ Vocab: the Add form opens right under that dictionary entry, filled in
+  const e = DICT && DICT.e[i]; if (!e) return;
+  trk.addI = i; trk.editing = null;
+  if (view === "tracker" && trk.tab === "vocab" && trk.mode === "list" && document.querySelector(`.drow[data-di="${i}"]`)) renderTrackerList();
+  else { const lf = dictListForm(e); view = "tracker"; trk.tab = "vocab"; trk.mode = "list"; trk.q = KRE.test(lf) ? lf : (e[1][0] || lf); renderTracker(); }
+  dictPick(i); dictSwap(document.getElementById("dres"), "g", i, "Add it to Grammar instead");
+  const f = document.getElementById("dadd"); if (f) f.scrollIntoView({ block: "center" }); syncNav();
 }
 // the Dictionary's ＋ for grammar: the Grammar list's Add box, filled in from the index when it has this word, otherwise from the dictionary
 async function dictToGrammar(i) {
@@ -5125,7 +5132,7 @@ async function trkAdd() {
   const twin = tracker.vocab.find(r => trkSameVocab(doc, r));
   if (twin) { trk.note = `${doc.kanji || doc.hiragana} is already in your list${twin.hiragana && twin.kanji ? " (" + twin.hiragana + ")" : ""}, so it wasn't added again. Search for it to change its stage.`; addSay(trk.note); return; }
   addSay("");
-  if (await trkWrite(() => trackerDb.collection(coll).add(doc))) { box.querySelectorAll("input").forEach(i => { i.value = ""; }); setAddLevel("Unknown"); renderTrackerNote(); } else addSay(trk.note);
+  if (await trkWrite(() => trackerDb.collection(coll).add(doc))) { box.querySelectorAll("input").forEach(i => { i.value = ""; }); setAddLevel("Unknown"); renderTrackerNote(); if (coll === "vocab") { trk.addI = null; renderTrackerList(); } } else addSay(trk.note);
 }
 let customItems = [], BASE_ITEMS = [];
 function applyCustom(list) { customItems = clone(list || []); indexDeck(BASE_ITEMS.concat(customItems)); }
@@ -5324,8 +5331,8 @@ app.addEventListener("click", e => {
   else if (a === "tracker") renderTracker();
   else if (a === "klv") { const cur = currentLevel(); kLv = Math.min(Math.max((kLv || cur) + Number(b.dataset.v), 1), cur); if (kLv === cur) kLv = null; renderTracker(); }
   else if (a === "k-shelf") { if (b.dataset.v === "cards") renderBrowse(); else { trk.tab = "kanji"; trk.mode = "list"; trk.editing = null; renderTracker(); } window.scrollTo(0, 0); }
-  else if (a === "stats-f") { trk.sf = b.dataset.v; renderTracker(); }
-  else if (a === "trk-tab") { trk.tab = b.dataset.v; trk.editing = null; if (trk.tab !== "vocab" && trk.mode === "dict") trk.mode = "list"; renderTracker(); }
+  else if (a === "stats-f") { trkSf[b.dataset.coll] = b.dataset.v; statsRedraw(); }
+  else if (a === "trk-tab") { trk.tab = b.dataset.v; trk.editing = null; renderTracker(); }
   else if (a === "b-sort") { const so = browse.sort; browse.sort = so && so.k === b.dataset.k ? { k: so.k, dir: -so.dir } : { k: b.dataset.k, dir: 1 }; renderBrowseList(); }
   else if (a === "trk-sort") { const so = trk.sort[trk.tab]; trk.sort[trk.tab] = so && so.k === b.dataset.k ? { k: so.k, dir: -so.dir } : { k: b.dataset.k, dir: 1 }; renderTracker(); }
   else if (a === "trk-add") trkAdd();
@@ -5344,8 +5351,8 @@ app.addEventListener("click", e => {
   else if (a === "trk-edit") { trk.editing = b.dataset.coll + "/" + b.dataset.id; trk.arm = null; renderTrackerList(); }
   else if (a === "trk-cancel") { trk.editing = null; trk.arm = null; renderTrackerList(); }
   else if (a === "dic-tov") dictToVocab(Number(b.dataset.i));
+  else if (a === "trk-addx") { trk.addI = null; renderTrackerList(); }
   else if (a === "dic-tog") dictToGrammar(Number(b.dataset.i));
-  else if (a === "dic-show") { trk.dshow = b.dataset.v === "mine" ? "mine" : "search"; renderTracker(); }
   else if (a === "trk-save") trkSaveEdit(b.dataset.coll, b.dataset.id);
   else if (a === "trk-lvl") { trk.relevel.add(b.dataset.coll + "/" + b.dataset.id); renderTrackerList(); }
   else if (a === "trk-del") {
@@ -5487,8 +5494,7 @@ app.addEventListener("input", e => {
   }
   crTrack(e.target.id === "cr-say" || e.target.id === "cr-type" ? e.target : null);
   if (e.target.id === "bq") { browse.q = e.target.value; renderBrowseList(); }
-  else if (e.target.id === "tq") { trk.q = e.target.value; renderTrackerList(); }
-  else if (e.target.id === "dicq") { trk.dq = e.target.value; clearTimeout(dictTimer); dictTimer = setTimeout(renderDictView, 150); }
+  else if (e.target.id === "tq") { trk.q = e.target.value; renderTrackerList(); if (trk.tab === "vocab" && trk.q.trim() && DICT === null) loadDict().then(() => { if (document.getElementById("tq")) renderTrackerList(); }); }
   else if (e.target.id === "dq") { loadDict().then(renderDictResults); clearTimeout(dictTimer); dictTimer = setTimeout(renderDictResults, 120); }
   else if (e.target.lang === "ja" && !e.isComposing && !/omposition/.test(e.inputType || "") && (e.data == null || /[A-Za-z'\-]/.test(e.data)) && (e.target.tagName === "INPUT" || e.target.classList.contains("agrow"))) {   // only typed letters or a paste: text from a Japanese keyboard is left alone   // type romaji, get hiragana, no keyboard switch
     // Convert only the text before the cursor, and put the cursor back where it was (typing in the middle of a sentence stays in the middle)
@@ -6274,7 +6280,7 @@ function grSavedRows(known) {
     ${grShad && grShad.id === s.id ? grShadHtml(s, known) : `<button type="button" class="linkbtn quiet gshbtn" data-act="gr-shad" data-id="${esc(s.id)}">Shadow this sentence</button>`}</div>`).join("");
 }
 // Version: public.trial.github.edit. The last three count every requested change to Dev; Hermes takes Dev's number when changes are pushed; a GitHub push raises the third number and resets the last three.
-const APP_VERSION = "0.00.04.000";
+const APP_VERSION = "0.00.04.003";
 { const vt = document.getElementById("vtag"); if (vt) vt.textContent = APP_VERSION; }
 function renderSettings() {
   view = "settings"; S = null;
@@ -7250,6 +7256,7 @@ function grListRows(known) { gtagSub();
 function grSortChips() { const so = gr.sort || { k: "level", dir: 1 }; return `<span class="small">Sort</span>${["status", "level"].map(k => `<button class="chip2 ${so.k === k ? "on" : ""}" data-act="gr-sort" data-k="${k}">${k === "status" ? "Stage" : "Level"}${so.k === k ? (so.dir === 1 ? " ↑" : " ↓") : ""}</button>`).join("")}`; }
 function renderGrammarList(known) {
   app.innerHTML = `<div class="col gr">${libHead("Grammar")}
+    ${libStripHtml(Object.values(grData.points).filter(p => grById[p.id]), "grammar")}
     ${gr.note ? `<p class="notice" role="status">${esc(gr.note)}</p>` : ""}
     <div class="filters gfil">
       <select id="gmine" aria-label="Show"><option value="mine" ${gr.mine ? "selected" : ""}>My list</option><option value="all" ${gr.mine ? "" : "selected"}>All points</option></select>
@@ -7346,7 +7353,7 @@ app.addEventListener("click", e => {
       set("p", g.p); set("m", g.m || ""); set("cat", g.cat || ""); set("lv", g.lv || ""); grAddSay(grData.points[g.id] ? `${g.p} is already on your list.` : `${g.p} from the grammar index. Pick a stage, then Add.`); } }
   else if (a === "gr-skopen") { if (byId[b.dataset.id]) { detailNote = ""; renderDetail(b.dataset.id); } }
   else if (a === "gr-svopen") { if (b.dataset.r && tracker.vocab.some(v => v.id === b.dataset.r)) { gotoListWord(b.dataset.r); return; }   // a word in your Vocab list opens its card
-    closeVpop(); trk.tab = "vocab"; trk.mode = "dict"; trk.dshow = "search"; trk.dq = b.dataset.b || ""; trk.editing = null; renderTracker(); window.scrollTo(0, 0); }   // otherwise look it up in the Dictionary
+    closeVpop(); trk.tab = "vocab"; trk.mode = "list"; trk.q = b.dataset.b || ""; trk.editing = null; renderTracker(); window.scrollTo(0, 0); }   // otherwise search the Vocab list for it: not on the list, so the dictionary results show
   else if (a === "gr-sopen" && (() => { const sn = grData.sents.find(x => x.id === b.dataset.id), pt = sn && (sn.points || [])[Number(b.dataset.pt)]; return pt && pt.id && grById[pt.id]; })()) { const sn = grData.sents.find(x => x.id === b.dataset.id); grGotoCard(sn.points[Number(b.dataset.pt)].id); }   // a known grammar point opens its card
   else if (a === "gr-sopen") { grOpenSent(b.dataset.id); gr.openPt = Number(b.dataset.pt); grRedraw(); }
   else if (a === "gr-sdelask") { gr.delAsk = b.dataset.id; grRefresh(); }
@@ -7692,9 +7699,9 @@ function goPage(k) {
   else if (k === "breakdown" || k === "glist" || k === "saved" || k === "gcards") { gr.tab = k === "breakdown" ? "break" : k === "saved" ? "saved" : k === "gacts" ? "acts" : k === "gcards" ? "saved" : "list"; if (k === "glist") gr.mine = true; renderGrammar(); }
   else if (k === "library") renderLibrary();
   else if (k === "ext") renderExt();
-  else if (["vlist", "klist", "dict", "stats"].includes(k)) {
-    if (k === "vlist" || k === "dict" || k === "stats") trk.tab = "vocab"; if (k === "klist") trk.tab = "kanji";
-    trk.mode = k === "dict" ? "dict" : k === "stats" ? "stats" : "list"; renderTracker();
+  else if (["vlist", "klist"].includes(k)) {
+    if (k === "vlist") { trk.tab = "vocab"; trk.addI = null; } if (k === "klist") trk.tab = "kanji";
+    trk.mode = "list"; renderTracker();
   }
   syncNav(); window.scrollTo(0, 0);
 }
@@ -7774,7 +7781,7 @@ function inputNavItems() {
   return clicked.concat(random).slice(0, 3).map(x => ({ href: x.u, icon: INPUT_ICON[x.k], label: x.n, src: x.n }));
 }
 function navSubs(nav) {
-  const lib = [["vlist", "語", "Vocab"], ["glist", "文", "Grammar"], ["klist", "字", "Kanji and Flashcards"], ["stats", "表", "Stats"], ["ext", "拡", "Browser Extension"], ["dict", "辞", "Dictionary"], ["settings", "設", "Settings"]];
+  const lib = [["vlist", "語", "Vocab and Dictionary"], ["glist", "文", "Grammar"], ["klist", "字", "Kanji and Flashcards"], ["ext", "拡", "Browser Extension"], ["settings", "設", "Settings"]];
   const go = (k, ic, l) => ({ go: k, icon: ic ? `<i lang="ja" aria-hidden="true">${ic}</i>` : "", label: l });
   if (nav === "today") { const items = tdMenuItems(); return items.length ? { grid: false, items } : null; }
   if (nav === "input") return { grid: false, items: inputNavItems() };
@@ -7797,8 +7804,6 @@ function navCur(it) {
   if (k === "vlist") return view === "tracker" && trk.tab === "vocab" && trk.mode === "list";
   if (k === "glist") return view === "grammar" && gr.tab === "list";
   if (k === "klist") return (view === "tracker" && trk.tab === "kanji" && trk.mode === "list") || view === "steps";
-  if (k === "dict") return view === "tracker" && trk.mode === "dict";
-  if (k === "stats") return view === "tracker" && trk.mode === "stats";
   if (k === "ext") return view === "ext";
   if (k === "settings") return view === "settings";
   if (k === "reviews") return (view === "question" || view === "summary") && !!S && S.mode === "review";
