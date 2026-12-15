@@ -17,14 +17,16 @@ browser.runtime.onMessage.addListener((msg) => {
   // each token also gets its JLPT level (l, 0 = none), found the same way the dictionary card finds it
   return Promise.all([getTokenizer(), getJM().catch(() => null)]).then(([t, j]) => ({
     ok: true,
-    out: (Array.isArray(msg.texts) ? msg.texts.slice(0, 200) : []).map(x => t.tokenize(String(x).slice(0, 50000)).map(k => {
+    out: (Array.isArray(msg.texts) ? msg.texts.slice(0, 200) : []).map(x => repairUnknown(t, j, t.tokenize(String(x).slice(0, 50000))).map(k => {
       const o = { s: k.surface_form, b: k.basic_form, r: k.reading, p: k.pos, d: k.pos_detail_1, e: k.pos_detail_2, c: k.conjugated_form };
+      if (o.p === "名詞" && (o.d === "一般" || o.d === "非自立" || o.d === "副詞可能") && LONE_RD[o.s + o.r]) o.r = LONE_RD[o.s + o.r];
+      if ((o.s === "日本" && o.r === "ニッポン") || (o.s === "日本人" && o.r === "ニッポンジン")) o.r = o.r.replace("ニッポン", "ニホン");   // kuromoji reads the name 日本 にっぽん; in running text it is にほん
       if (j && /[\u3040-\u30FF\u3400-\u9FFF]/.test(o.s)) { const key = o.b && o.b !== "*" ? o.b : o.s, e = findEntries(j, key, o.s === o.b ? o.r : "")[0] || (o.s !== key ? findEntries(j, o.s, "")[0] : undefined); o.l = e ? e[4] || 0 : 0; if (e) o.v = [...e[0], ...e[1]].filter(f => f !== key).slice(0, 8);
         if (o.p === "動詞") { const pt = potentialOf(j, key, o.s === o.b ? o.r : ""); if (pt && pt.use) { o.v = [...new Set([...(o.v || []), ...pt.e[0], ...pt.e[1]])].filter(f => f !== key).slice(0, 12); if (!e) o.l = pt.e[4] || 0; } }
         if (!e) { const cj = conjOf(j, key); if (cj) { o.v = [...cj.e[0], ...cj.e[1]].slice(0, 12); o.l = cj.e[4] || 0; } }
         if (o.p === "名詞" && !e) { const hn = honorificOf(j, key, o.r ? hira(o.r) : ""); if (hn) { o.v = [...hn.e[0], ...hn.e[1]].slice(0, 12); o.l = hn.e[4] || 0; } } }   // 買える: your 買う card's colour   // v: the word's other spellings (ホント → 本当)
       return o;
-    }))
+    })).map(toks => (j ? markCompounds(fixHomo(fixIku(toks), j), j) : toks))
   })).catch(e => ({ ok: false, error: String(e && e.message || e) }));
 });
 
@@ -36,8 +38,9 @@ const JM_EXTRA = ["jmdict-more-1.json", "jmdict-more-2.json", "jmdict-more-3.jso
 function getJM() {
   if (jm) return Promise.resolve(jm);
   if (!jmLoading) jmLoading = Promise.all(["jmdict.json", ...JM_EXTRA].map(f => fetch(f).then(r => r.json()))).then(async ([j, ...extra]) => {
-    for (const x of extra) {
+    for (const [n, x] of extra.entries()) {
       if (x.from !== j.e.length) throw new Error("dictionary files out of step");
+      if (j.rareFrom === undefined && /rare/.test(JM_EXTRA[n])) j.rareFrom = j.e.length;   // entries from here on are rare words
       Object.assign(j.t, x.t || {});
       for (const e of x.e) { const i = j.e.length; j.e.push(e); for (const f of new Set([...e[0], ...e[1]])) (Object.prototype.hasOwnProperty.call(j.i, f) ? j.i[f] : (j.i[f] = [])).push(i); }
     }
@@ -57,15 +60,267 @@ async function applyOverrides(j) {
   }
 }
 if (browser.storage && browser.storage.onChanged) browser.storage.onChanged.addListener((ch, area) => { if (area === "local" && ch.data && jm) applyOverrides(jm); });
+// A one-kanji noun standing alone that kuromoji reads the rare way (他 as た, 土 as ど, 後 as のち): the everyday reading
+const LONE_RD = { 他タ: "ホカ", 土ド: "ツチ", 後ノチ: "アト", 後ゴ: "アト", 島トウ: "シマ", 門カド: "モン", 人ニン: "ヒト", 事ゴト: "コト" };
 const hira = s => (s || "").replace(/[\u30A1-\u30F6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60));
+// A verb written in kana that several common verbs share: the one meant far more often (いる is 居る, not 要る; とる is 取る, not 撮る)
+const KANA_PREF = { いる: "居る", とる: "取る", おく: "置く", うる: "売る", つける: "付ける", しめる: "閉める" };
 function findEntries(j, key, rd) {
   let ids = (j.i[key] || []).slice();
   if (!ids.length && /[\u30A1-\u30F6]/.test(key)) ids = (j.i[hira(key)] || []).slice();
   let list = ids.map(id => j.e[id]);
-  if (rd) { const r = hira(rd); const f = list.filter(e => e[1].some(x => hira(x) === r)); if (f.length) list = f; }
+  if (rd) { const r = hira(rd); const f = list.filter(e => e[1].some(x => hira(x) === r)); if (f.length) list = f;
+    // a unit in letters after a number (76ｍ): kuromoji gives its reading (メートル); the letter's own entry is "M"
+    else if (/^[a-zA-Zａ-ｚＡ-Ｚ]+$/.test(key)) { const u = [...new Set([...(j.i[rd] || []), ...(j.i[r] || [])])].map(id => j.e[id]).filter(e => e[1].some(x => hira(x) === r)); if (u.length) list = u; } }
   // best first: the word is the entry's main spelling (or main reading for kana), then a common word, then an easier JLPT level
   const k = hira(key), main = e => (e[0][0] === key || (!/[\u3400-\u9FFF]/.test(key) && hira(e[1][0]) === k)) ? 1 : 0;
-  return list.map((e, n) => [e, n]).sort((x, y) => main(y[0]) - main(x[0]) || y[0][3] - x[0][3] || (y[0][4] || 0) - (x[0][4] || 0) || x[1] - y[1]).map(x => x[0]);
+  const pref = e => KANA_PREF[key] && e[0][0] === KANA_PREF[key] ? 1 : 0;
+  return list.map((e, n) => [e, n]).sort((x, y) => main(y[0]) - main(x[0]) || pref(y[0]) - pref(x[0]) || y[0][3] - x[0][3] || (y[0][4] || 0) - (x[0][4] || 0) || x[1] - y[1]).map(x => x[0]);
+}
+// Words kuromoji cuts into pieces that the dictionary has whole: kanji compounds (お風呂, 二人, 消費税, 確かに) and kana words
+// cut into single letters (に+ん+ぎょ = 人魚, ふ+ね = 船, す+な = 砂). The first token gets mg = { n: tokens, s: surface, k: spelling,
+// r: reading, l: JLPT level } and core.js shows the tokens as one word. The tokens stay as they are, so grammar matching doesn't change.
+const FULLW = s => s.replace(/[0-9]/g, c => String.fromCharCode(c.charCodeAt(0) + 0xFEE0));
+const KANA_RUN = /^[\u3041-\u309Fー]+$/;   // hiragana only: katakana runs are names and loanwords kuromoji already knows
+const nounish = t => (t.p === "名詞" && t.d !== "非自立") || t.p === "接頭詞" || (t.p === "助詞" && t.d === "副詞化");   // 確か+に: the に that makes an adverb
+const isFunc = t => t.p === "助詞" || t.p === "助動詞";
+// a letter kuromoji left over: one kana that is not a particle (ろ of うし+ろ, ぎょ, the ふ of ふ+ね before a sentence-end ね).
+// A verb stem before its ending (し+て, い+まし, き+て) is a real verb, and ん before だ/です is the explaining ん, so neither counts.
+function stray(t, next, prev) {
+  if (t.p === "動詞" && t.d === "非自立" && t.s.length === 1 && !(prev && /^(て|で)$/.test(prev.s))) return true;   // み+み: a helper verb needs て before it, so this is 耳
+  if (isFunc(t) || t.p === "接頭詞" || t.d === "接尾" || t.s.length > 2 || (t.s.length === 2 && !/^.[ゃゅょャュョ]$/.test(t.s))) return false;
+  if (t.p === "動詞" || t.p === "形容詞") return !!next && next.d === "終助詞";
+  if (t.s === "ん") return !!next && !isFunc(next) && next.s !== "ー";
+  if (t.p === "名詞" && t.d === "非自立") return false;   // の, こ of そういうこと: real nouns kuromoji knows
+  return true;
+}
+// Hiragana kuromoji doesn't know at all comes out as one long unknown chunk, often cut in a silly place
+// (きょねんのけんか -> き + ょねんのけんか). Read it again: the longest common dictionary word in kana from its start
+// (きょねん = 去年), then kuromoji again on the rest (の + けんか). A chunk that starts with a small kana takes the letter before it back.
+const SMALL0 = /^[ぁぃぅぇぉゃゅょゎっ]/;
+function repairUnknown(t, j, toks) {
+  if (!j) return toks;
+  const ok = id => j.rareFrom === undefined || id < j.rareFrom;
+  const wordAt = s => { for (let n = Math.min(8, s.length); n >= 2; n--) { const w = s.slice(0, n); if ((j.i[w] || []).some(id => ok(id) && j.e[id][3] && j.e[id][1].includes(w))) return w; } return ""; };
+  const mk = w => ({ surface_form: w, basic_form: w, reading: w.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)), pos: "名詞", pos_detail_1: "一般", pos_detail_2: "*", conjugated_form: "*", word_type: "KNOWN" });
+  const out = [];
+  for (let i = 0; i < toks.length; i++) {
+    const k = toks[i];
+    // 北海道新聞 is one name to kuromoji, but 北海道 and 新聞 both have cards: cut a kanji-only name that is not itself a word where both halves are
+    if (k.pos === "名詞" && k.pos_detail_1 === "固有名詞" && /^[\u4E00-\u9FFF]{4,8}$/.test(k.surface_form)) {
+      const kw = w => (j.i[w] || []).some(id => ok(id) && j.e[id][0].includes(w)), s0 = k.surface_form;
+      let cut = 0;
+      if (!kw(s0)) for (let n = s0.length - 2; n >= 2 && !cut; n--) if (kw(s0.slice(0, n)) && kw(s0.slice(n))) cut = n;
+      if (cut) { out.push(...t.tokenize(s0.slice(0, cut)), ...t.tokenize(s0.slice(cut))); continue; }
+    }
+    if (k.word_type !== "UNKNOWN" || !/^[\u3041-\u309Fー]{2,}$/.test(k.surface_form)) { out.push(k); continue; }
+    let s = k.surface_form, back = null;
+    const prev = out[out.length - 1];
+    if (SMALL0.test(s) && prev && /^[\u3041-\u309F]$/.test(prev.surface_form)) { back = out.pop(); s = back.surface_form + s; }
+    const w = wordAt(s);
+    if (!w) { if (back) out.push(back); out.push(k); continue; }
+    out.push(mk(w));
+    if (s.length > w.length) { const rest = t.tokenize(s.slice(w.length)); out.push(...rest); }
+  }
+  return out;
+}
+// Kana words with two common meanings: kuromoji always takes the first dictionary one (そば 蕎麦, たび 足袋). The reading (hr) keeps the card on the right word.
+const FIX_JOIN = [["ゆふいん", "name"], ["さんふらわあ", "name"], ["保湿", "word"], ["あいよ", "word"]];
+function fixHomo(toks, j) {
+  // Names and words kuromoji cuts wrongly in kana: ゆふいん (ゆ+ふい+ん), さんふらわあ (さん+ふら+わあ), 保湿 (保+湿る)
+  for (let i = 0; i < toks.length; i++) for (const [w, kind] of FIX_JOIN) for (let n = 2; n <= 3 && i + n <= toks.length; n++) {
+    if (toks.slice(i, i + n).map(x => x.s).join("") !== w) continue;
+    const e = kind === "word" && j ? findEntries(j, w, "")[0] : null, t0 = toks[i];
+    toks.splice(i, n, { ...t0, s: w, b: w, r: e ? (e[1][0] || "").replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)) : w.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)), p: "名詞", d: kind === "word" ? "一般" : "固有名詞", e: "*", c: "*", l: e ? e[4] || 0 : 0, v: e ? [...e[0], ...e[1]].filter(f => f !== w).slice(0, 8) : [] });
+    break;
+  }
+  // ほろ+よい is one word (ほろ酔い, and the drink): kuromoji reads it as 幌 + 良い
+  for (let i = 0; i + 1 < toks.length; i++) if (toks[i].s === "ほろ" && toks[i + 1].s === "よい") { toks.splice(i, 2, { ...toks[i], s: "ほろよい", b: "ほろよい", r: "ホロヨイ", p: "名詞", d: "一般", e: "*", c: "*", hhomo: 1 }); }
+  // 有名なものの　一つ: kuromoji reads なものの as the conjunction ものの ("although"); before a noun it is もの + の
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const t = toks[i]; let q = i + 1; while (q < toks.length && toks[q].p === "記号" && toks[q].d === "空白") q++;
+    if (t.s === "ものの" && t.p === "助詞" && t.d === "接続助詞" && i > 0 && /^(な|の|た|い)$/.test(toks[i - 1].s) && toks[q] && toks[q].p === "名詞" && toks[q].d !== "非自立") {
+      const e = j ? findEntries(j, "もの", "モノ")[0] : null;
+      toks.splice(i, 1, { ...t, s: "もの", b: "もの", r: "モノ", p: "名詞", d: "非自立", e: "一般", l: e ? e[4] || 0 : 0, v: [] }, { ...t, s: "の", b: "の", r: "ノ", p: "助詞", d: "連体化", e: "*", l: 0, v: [] });
+    }
+  }
+  toks.forEach((t, i) => {
+    let q = i - 1; while (q >= 0 && toks[q].p === "記号") q--; const pv = q >= 0 ? toks[q] : null;
+    let key = "", hr = "";
+    if (t.p === "名詞" && t.s === "そば" && pv && (pv.s === "の" || pv.s === "すぐ" || /^(この|その|あの)$/.test(pv.s))) { key = "側"; hr = "ソバ"; }   // すぐそば, 家のそば: beside, not buckwheat noodles
+    else if (t.p === "名詞" && t.s === "たび" && t.d === "非自立" && pv && (pv.p === "動詞" || pv.p === "助動詞")) { key = "度"; hr = "タビ"; }   // 見るたび: every time, not tabi socks
+    else if (t.s === "で" && t.p === "助詞" && t.d === "格助詞" && i > 1 && /^[)）]$/.test(toks[i - 1].s) && (() => { for (let q = i - 2; q >= Math.max(0, i - 6); q--) if (/^[(（]$/.test(toks[q].s)) return q > 0 && toks[q - 1].d === "形容動詞語幹"; return false; })()) { t.p = "助動詞"; t.d = "*"; t.b = "だ"; t.c = "連用形"; return; }   // 爽やか(fresh)で: the copula, the note in brackets does not change it
+    else if (t.hhomo) { key = "ほろ酔い"; hr = "ホロヨイ"; }
+    else if (t.p === "名詞" && t.s === "のぼり" && ((pv && pv.s === "という") || (toks[i + 1] && toks[i + 1].s === "が" && toks[i + 2] && /^(たつ|立つ)$/.test(toks[i + 2].b)))) { key = "幟"; hr = "ノボリ"; }   // 「古物市」というのぼり: a banner, not 上り (going up)
+    else if (t.p === "名詞" && t.s === "もも") { key = "桃"; hr = "モモ"; }   // もも in kana is the peach far more often than the thigh
+    else if (t.p === "形容詞" && t.s === "やさしい" && !toks.slice(Math.max(0, i - 3), i).some(x => /問題|日本語|説明|文|本|言葉|試験|テスト|質問|ルール|操作|もの/.test(x.s))) { key = "優しい"; hr = "ヤサシイ"; }   // 優しい香り; 易しい only beside things that are easy
+    else if (t.p === "動詞" && t.b === "かく" && /^か/.test(t.s) && toks.slice(Math.max(0, i - 10), i).some(x => /写真|絵|イラスト|グラス|パステル|図|マンガ|漫画|デザイン/.test(x.s))) { key = "描く"; hr = "カク"; }   // 写真が かいてある: drawn, not written
+    // a stammered start (こ… これ以上, ぼ ぼ…, お… 俺): the single kana before … is not a word, whatever kuromoji makes of it
+    else if ((/^[\u3041-\u3096\u30A1-\u30F6]$/.test(t.s) || /^[\u3041-\u3096][ゃゅょ]$/.test(t.s)) && !isFunc(t) && (() => { const ns = toks.slice(i + 1).filter(x => !(x.p === "記号" && x.d === "空白")); if (!ns[0]) return false; if (ns[0].s === t.s && ns[1] && /^[…‥.・]+$/.test(ns[1].s)) return true; if (!/^[…‥.・]+$/.test(ns[0].s) && !/^[\s　]*$/.test(ns[0].s)) return false; const nx = ns.find((x, q) => q > 0 && !/^[…‥.・]+$/.test(x.s)); return !nx || nx.p === "記号" || hira(nx.s).startsWith(hira(t.s)) || hira(nx.r && nx.r !== "*" ? nx.r : nx.s).startsWith(hira(t.s)); })()) { t.p = "記号"; t.d = "一般"; t.l = 0; t.v = []; return; }
+    // a lone clipped sound (うっ, ふっ, ひっ, はっ): a sound word like フッ, not 売る / 降る / 昼
+    else if (/^[\u3041-\u3096]{1,2}[っッ]$/.test(t.s) && !/^(もっ|いっ|あっ|さっ|やっ|とっ|ひっ越)$/.test("") && (!toks[i - 1] || toks[i - 1].p === "記号" || toks[i - 1].p === "感動詞") && (!toks[i + 1] || toks[i + 1].p === "記号" || /^[\u3041-\u3096\u30A1-\u30F6]{1,2}[っッ]$/.test(toks[i + 1].s)) && t.p !== "助詞" && t.p !== "助動詞") { t.p = "感動詞"; t.d = "*"; t.c = "*"; key = t.s; hr = hira(t.s).replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60)); }
+    else if (t.p === "形容詞" && t.s === "やすい" && pv && pv.p === "動詞" && pv.c === "連用形") { t.p = "助動詞"; t.l = 0; t.v = []; return; }   // 飲みやすい: the ending 〜やすい, not 安い
+    else if (/^(こっち|そっち|あっち|どっち)$/.test(t.s) && t.p === "名詞") { key = { こっち: "此方", そっち: "其方", あっち: "彼方", どっち: "何方" }[t.s]; hr = { こっち: "コッチ", そっち: "ソッチ", あっち: "アッチ", どっち: "ドッチ" }[t.s]; }   // こっち is 此方, not 忽地
+    else if (t.p === "動詞" && t.b === "つく" && toks[i - 1] && toks[i - 1].s === "が" && toks[i - 2] && /^(予想|見当|想像|区別|収拾|決着|気|目星|判断|整理|察し|折り合い|傷|火|味|色|名前|値段|疑問|予測|見分け)$/.test(toks[i - 2].s)) { key = "付く"; hr = "ツク"; }   // 予想がつかない: 付く, not 着く
+    else if (t.p === "動詞" && t.s === "やん" && toks[i + 1] && toks[i + 1].s === "の") { key = "やる"; hr = "ヤル"; }   // 俺がやんの: やる+の, not 止む
+    else if (t.p === "動詞" && t.s === "いける" && !toks.some(x => /花|生け花|ブーケ|花瓶/.test(x.s))) { key = "行ける"; hr = "イケル"; }   // いけるで: can go / good enough, not 生ける (arrange flowers)
+    else if (t.s === "ス" && toks[i - 1] && toks[i - 1].s === "ん") { t.p = "助動詞"; t.l = 0; t.v = []; return; }   // んスけど: the ending ッス, not 掏る
+    else if (/^[ぁぃぅぇぉ]$/.test(t.s) && toks[i - 1] && toks[i - 1].p !== "記号") { t.p = "記号"; t.d = "一般"; t.l = 0; t.v = []; return; }   // 手ぇ, 気ぃ: the small kana stretches the word
+    else if (t.s === "辺" && /^(この|その|あの|どの)$/.test((toks[i - 1] || {}).s || "") && toks[i + 1] && /^(ぐらい|り)$/.test(toks[i + 1].s)) { key = "辺"; hr = "ヘン"; t.r = "ヘン"; }   // この辺ぐらい: へん, not あたり
+    else if (t.p === "動詞" && t.s === "開く" && t.b === "開く" && pv && pv.s === "が" && toks[i - 2] && /^(戸|ドア|扉|とびら|窓|蓋|ふた|口|店|幕|門|目|鍵|自動ドア|引き出し|ふすま|襖)$/.test(toks[i - 2].s)) { key = "開く"; hr = "アク"; t.r = "アク"; }   // 戸が開く: the door opens (あく), not ひらく
+    else if (t.s === "さ" && t.p === "名詞" && t.d === "接尾" && pv && (pv.p === "形容詞" || pv.d === "形容動詞語幹")) { t.p = "助動詞"; t.l = 0; t.v = []; return; }   // 多さ: the noun ending 〜さ, not 差
+    else if (t.s === "今" && t.p === "接頭詞" && toks[i + 1] && toks[i + 1].d === "数") { t.p = "名詞"; t.d = "副詞可能"; t.r = "イマ"; t.b = "今"; return; }   // 今230円: "now", not the prefix こん (今年度)
+    if (!key) return;
+    t.b = key; t.hr = hr; const e = j ? findEntries(j, key, hr)[0] : null; t.l = e ? e[4] || 0 : 0; t.v = e ? [...e[0], ...e[1]].filter(f => f !== key).slice(0, 8) : [];
+  });
+  return toks;
+}
+// 行っ (行った, 行って) is shared by 行く and 行う; kuromoji picks 行う. It is 行く unless something is being done (調査を行った).
+function fixIku(toks) {
+  toks.forEach((t, i) => {
+    // ない+て / ない+たら written in kana is 泣いて / 泣いたら: the adjective ない would be なくて / なかったら
+    const u = toks[i + 1];
+    if (t.s === "ない" && t.p === "形容詞" && u && /^(て|た|たら|たり)$/.test(u.s)) { t.b = "泣く"; t.p = "動詞"; t.d = "自立"; t.c = "連用タ接続"; t.r = "ナイ"; t.l = 4; t.v = ["なく"]; }
+    if (t.b !== "行う" || t.s !== "行っ") return;
+    let q = i - 1; while (q >= 0 && toks[q].p === "記号") q--;
+    if (!(q >= 0 && toks[q].s === "を")) { t.b = "行く"; t.r = "イッ"; }
+  });
+  return toks;
+}
+// A word written half in kana (道ろ = 道路, りょ行者 = 旅行者, 新せいひん = 新製品, もり上げる = 盛り上げる), as easy-Japanese sites
+// do for kanji above the reader's level. A common dictionary word whose spelling has kanji where the text has kana, and
+// whose reading has the text's kana in the same places.
+const KJ = "\\u3400-\\u9FFF", KN = "\\u3041-\\u3096ー";
+function mixedEntry(j, S, ok) {
+  if (!new RegExp("[" + KJ + "]").test(S) || !new RegExp("[\\u3041-\\u3096]").test(S)) return null;
+  if (!j.byKanji) { j.byKanji = new Map(); j.e.forEach((e, id) => { if (!e[3] || !ok(id)) return; for (const sp of e[0]) for (const c of new Set(sp)) if (/[\u3400-\u9FFF]/.test(c)) { let a = j.byKanji.get(c); if (!a) j.byKanji.set(c, a = []); a.push(id); } }); }
+  const runs = S.match(new RegExp("[" + KJ + "]+|[" + KN + "]+", "g")); if (!runs || runs.join("") !== S) return null;
+  const isK = r => new RegExp("^[" + KJ + "]").test(r);
+  const spRe = new RegExp("^" + runs.map(r => isK(r) ? r : "(?:" + r + "|[" + KJ + "]+[" + KN + "]*?)").join("") + "$");
+  const rdRe = new RegExp("^" + runs.map(r => isK(r) ? ".+" : hira(r)).join("") + "$");
+  const c = runs.find(isK)[0], hits = [];
+  for (const id of j.byKanji.get(c) || []) { const e = j.e[id]; if (e[0].some(sp => sp !== S && spRe.test(sp)) && e[1].some(r => rdRe.test(hira(r)))) hits.push(e); }
+  hits.sort((x, y) => ((y[4] || 0) > 0) - ((x[4] || 0) > 0) || x[0][0].length - y[0][0].length);
+  return hits[0] || null;
+}
+const MIX_STOP = /^(な|ん|た|だ|ない|ます|まし|ませ|です|でし|う|よう|たい|ず|ぬ|れる|られる|せる|させる)$/;
+function markCompounds(toks, j) {
+  const ok = id => j.rareFrom === undefined || id < j.rareFrom;   // rare words never win over kuromoji's split
+  const entriesOf = s => [...new Set([...(j.i[s] || []), ...(j.i[FULLW(s)] || [])])].filter(ok).map(id => j.e[id]);
+  // a verb joined to a verb (食べ+始める = 食べ始める, ぶち+抜く): the dictionary has the compound, kuromoji cut it
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const A = toks[i], B = toks[i + 1];
+    if (A.mg || B.mg || B.p !== "動詞" || !B.b || B.b === "*" || A.p === "記号") continue;
+    const kanaFirst = /^[\u3041-\u3096]{2,3}$/.test(A.s) && /^(名詞|接頭詞|副詞)$/.test(A.p) && A.d !== "非自立" && !isFunc(A);
+    if (!(kanaFirst || (A.p === "動詞" && A.c === "連用形" && /[\u3400-\u9FFF]/.test(A.s)))) continue;
+    const S = A.s + B.b, e = entriesOf(S).find(x => x[0].includes(S) || x[1].includes(S));
+    if (e) { A.mg = { n: 2, s: A.s + B.s, k: S, r: e[1][0], l: e[4] || 0 }; i++; }
+  }
+  // slang adjectives written in katakana (ヤバい, ムズい, キモい): kuromoji cuts off the い as 居る
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const A = toks[i], B = toks[i + 1];
+    if (A.mg || B.mg || B.s !== "い" || !/^[\u30A1-\u30FA\u30FC]{2,3}$/.test(A.s)) continue;
+    const e = entriesOf(A.s + "い").filter(x => x[1].some(r => r === A.s + "い" || hira(r) === hira(A.s + "い")))[0];
+    if (e) { A.mg = { n: 2, s: A.s + "い", k: A.s + "い", r: e[1][0], l: e[4] || 0 }; i++; }
+  }
+  // a run of katakana nouns with no space between them is one word (バックドラフト, パンチングヒーロー, スペシャリスト): the card still lists the parts
+  for (let i = 0; i < toks.length; i++) {
+    if (toks[i].mg || !/^[\u30A1-\u30FA\u30FC]{2,}$/.test(toks[i].s) || toks[i].p !== "名詞") continue;
+    let n = 1; while (i + n < toks.length && !toks[i + n].mg && /^[\u30A1-\u30FA\u30FC]{2,}$/.test(toks[i + n].s) && toks[i + n].p === "名詞" && toks[i + n].d !== "接尾") n++;
+    if (n < 2) continue;
+    const S = toks.slice(i, i + n).map(t => t.s).join("");
+    if (S.length <= 14) { toks[i].mg = { n, s: S, k: S, r: S, l: 0 }; i += n - 1; }
+  }
+  // a stretched or clipped spelling (もしもーし, いただきまーす, あっつい, いってらっしゃーい): the word with the ー and っ taken out is a real entry
+  for (let i = 0; i < toks.length; i++) {
+    for (let n = Math.min(6, toks.length - i); n >= 2; n--) {
+      const w = toks.slice(i, i + n), S = w.map(t => t.s).join("");
+      if (S.length < 3 || !/[ーっ〜～]/.test(S) || !/^[\u3041-\u309Fー〜～]+$/.test(S) || isFunc(w[0]) || w.some(t => t.mg)) continue;
+      const N = S.replace(/[ー〜～]/g, ""), plainW = !w.some(t => isFunc(t) || t.d === "非自立") && w[0].p !== "動詞", cands = [N, plainW ? N.replace(/っ(?=[^ん])/g, "") : N].filter((c, q, a) => c.length >= 2 && a.indexOf(c) === q && c !== S);
+      let hit = null;
+      for (const c of cands) { const l = entriesOf(c).filter(x => x[3] && x[1].some(r => hira(r) === c)).sort((x, y) => (c !== N ? +x[0].some(k => /^(暑い|熱い)$/.test(k)) - +y[0].some(k => /^(暑い|熱い)$/.test(k)) * -1 : 0) * -1 || y[3] - x[3]); if (l[0]) { hit = l[0]; break; } }
+      if (hit) { toks[i].mg = { n, s: S, k: hit[0][0] || hit[1][0], r: hit[1][0], l: hit[4] || 0 }; i += n - 1; break; }
+    }
+  }
+  for (let i = 0; i < toks.length; i++) {
+    for (let n = Math.min(4, toks.length - i); n >= 2; n--) {
+      const w = toks.slice(i, i + n), S = w.map(t => t.s).join("");
+      if (w.some(t => t.p === "記号")) continue;
+      if (!entriesOf(S).length && !w.some(t => t.p === "助詞" || (t.p === "助動詞" && MIX_STOP.test(t.s)) || t.d === "数" || t.s === "ん" || (t.p === "動詞" && t.s.length === 1))) {
+        const m = mixedEntry(j, S, ok);
+        if (m) {
+          const sp = m[0].find(x => new RegExp("^" + S.replace(/[\u3041-\u3096ー]+/g, "(?:$&|.+?)") + "$").test(x)) || m[0][0];
+          const rdRe = new RegExp("^" + S.replace(/[\u3400-\u9FFF]+/g, ".+") + "$"), rd = m[1].find(r => rdRe.test(hira(r))) || m[1][0];
+          toks[i].mg = { n, s: S, k: sp, r: rd, l: m[4] || 0 }; i += n - 1; break;
+        }
+      }
+      let e = null;
+      if (/[\u3400-\u9FFF]/.test(S)) {
+        // an adjective stem + さ / み makes a noun (長+さ = 長さ, 高+さ, 楽し+み)
+        const adjNoun = n === 2 && w[0].p === "形容詞" && w[1].d === "接尾" && /^[さみ]$/.test(w[1].s);
+        if (!adjNoun && (!w.every(nounish) || isFunc(w[0]))) continue;
+        const list = entriesOf(S).filter(x => x[0].includes(S) || x[0].includes(FULLW(S))).sort((x, y) => y[3] - x[3]);
+        // the reading kuromoji gives the pieces picks between same-spelled words (真逆: まぎゃく, not まさか), then the entry's main reading is shown,
+        // except with numbers, where the pieces' readings are often wrong (二人 is ふたり, not に+にん)
+        const R = hira(w.map(t => t.r && t.r !== "*" ? t.r : t.s).join(""));
+        const byR = !w.some(t => t.d === "数") && list.find(x => x[1].some(r => hira(r) === R));
+        e = byR || list[0];
+        if (e) { toks[i].mg = { n, s: S, k: e[0].includes(S) ? S : FULLW(S), r: e[1][0], l: e[4] || 0 }; i += n - 1; break; }
+      } else if (KANA_RUN.test(S)) {
+        // only when kuromoji left a stray letter (ん, ぎょ, ろ, ふ): a run of real particles (か+な) is never merged into a word (仮名)
+        // a helper verb can't open a phrase: ぬ+の after a space is 布, not "not" + の
+        const paren = i > 0 && /^[(（]$/.test(toks[i - 1].s) && !!toks[i + n] && /^[)）]$/.test(toks[i + n].s);   // 香り(におい): a reading in brackets is one word
+        const lead = paren || (w[0].p === "助動詞" && !/^(だ|で|じゃ|な)/.test(w[0].s) && (i === 0 || toks[i - 1].p === "記号"));
+        // or the pieces spell an everyday JLPT word in its usual kana (じん+じゃ = 神社, けっきょ+く = 結局), starting with a noun
+        const jw = S.length >= 3 && w[0].p === "名詞" && w[0].d !== "非自立" && !(w[n - 1].p === "助詞" && w[n - 1].s.length === 1) && entriesOf(S).some(x => x[3] && (x[4] || 0) > 0 && hira(x[1][0]) === S);
+        // any common word in kana that kuromoji cut into small pieces (おせ+ち = おせち, もっ+ちり, へ+い): no particle or ending among them, the ending piece is no single particle
+        const cw = !jw && S.length >= 3 && n <= 4 && /^(名詞|動詞|感動詞|接頭詞|副詞|フィラー|形容詞)$/.test(w[0].p) && w[0].d !== "非自立" && !w.some(t => t.p === "助詞" || t.p === "助動詞" || t.d === "接尾" || t.d === "非自立") && !(w[0].p === "動詞" && w[0].s.length >= 3) && w.every(t => t.s.length <= 3) && !(w[n - 1].p === "動詞" && toks[i + n] && (toks[i + n].p === "助動詞" || (toks[i + n].p === "助詞" && /^(て|で|たり)$/.test(toks[i + n].s)))) && entriesOf(S).some(x => x[3] && hira(x[1][0]) === S);
+        if (isFunc(w[0]) && w[0].d !== "格助詞" && !lead || w[0].s === "ん" || !(lead || jw || cw || w.some((t, q) => stray(t, w[q + 1], q ? w[q - 1] : toks[i - 1])))) continue;
+        const list = entriesOf(hira(S)).filter(x => x[1].some(r => hira(r) === hira(S))), first = x => hira(x[1][0]) === hira(S) ? 1 : 0;
+        e = list.sort((x, y) => first(y) - first(x) || y[3] - x[3])[0];   // すな: 砂 (main reading) before すんな (すな only as a variant)
+      }
+      if (e) { toks[i].mg = { n, s: S, k: e[0].includes(S) ? S : (e[0][0] || e[1][0]), r: e[1][0], l: e[4] || 0 }; i += n - 1; break; }
+    }
+  }
+  // a hiragana "verb" used like a noun (うみに, みせが, かえるが, そのかえりに): kuromoji read 海 as うむ, 店 as みせる, 蛙 as 帰る.
+  // A verb can't come straight before が, を, は or の, and its stem only before に/へ to say where someone goes (かいに行く stays a verb).
+  // (common helper verbs never: 訳ありの is still ある, not 蟻)
+  const MOVE = /^(行く|来る|いく|くる|帰る|かえる|出かける|戻る|もどる|行ける)$/;
+  for (let i = 0; i + 1 < toks.length; i++) {
+    const t = toks[i], u = toks[i + 1];
+    if (t.p !== "動詞" || t.mg || /^(ある|いる|する|なる|おる|くる|いく|できる)$/.test(t.b) || !/^[\u3041-\u3096]{2,}$/.test(t.s) || u.p !== "助詞") continue;
+    const stemOk = t.c === "連用形" && /^(が|を|に|へ|は|も|の)$/.test(u.s), baseOk = t.c === "基本形" && /^(が|を|は|の)$/.test(u.s);
+    if (!stemOk && !baseOk) continue;
+    if (u.s === "に" || u.s === "へ") { const v = toks.slice(i + 2).find(x => x.p !== "記号"); if (v && MOVE.test(v.b || v.s)) continue; }
+    const list = (j.i[t.s] || []).filter(ok).map(id => j.e[id]).filter(e => e[3] && e[1].includes(t.s) && e[2][0] && e[2][0][0].includes("n"));
+    const e = list.sort((x, y) => (y[4] || 0) - (x[4] || 0))[0];
+    if (e) t.nn = { k: e[0][0] || e[1][0], r: t.s, l: e[4] || 0 };
+  }
+  // a reading in brackets right after the word (自由が丘（じゆうがおか）, 焼きそば（やきそば）) is the site's furigana, not more words
+  // the tokenizer sometimes glues a bracket to its neighbour (々( / )） / )！): pull them apart first
+  for (let i = 0; i < toks.length; i++) {
+    if (toks[i].s.length < 2 || !/[()（）]/.test(toks[i].s) || /^[()（）]+$/.test(toks[i].s) && toks[i].s.length < 2) continue;
+    const parts = toks[i].s.split(/([()（）])/).filter(Boolean), plain = parts.filter(x => !/^[()（）]$/.test(x));
+    toks.splice(i, 1, ...parts.map(x => /^[()（）]$/.test(x) ? { ...toks[i], s: x, r: "*", b: x, p: "記号", d: /[（(]/.test(x) ? "括弧開" : "括弧閉" } : { ...toks[i], s: x, r: plain.length === 1 ? toks[i].r : "*" }));
+    i += parts.length - 1;
+  }
+  for (let i = 1; i < toks.length; i++) {
+    if (!/^[（(]$/.test(toks[i].s)) continue;
+    let q = i + 1, kana = ""; while (q < toks.length && !/^[）)]$/.test(toks[q].s)) { kana += toks[q].s; q++; }
+    if (q >= toks.length || !kana || !/^[\u3041-\u3096ー]+$/.test(kana)) continue;
+    let p = i - 1, rd = ""; while (p >= 0 && toks[p].p !== "記号" && !/^[\u3041-\u3096]+$/.test(toks[p].s)) { rd = (toks[p].r && toks[p].r !== "*" ? toks[p].r : toks[p].s) + rd; if (hira(rd).length >= kana.length) break; p--; }
+    const pm = toks.slice(0, i).reverse().find(t => t.mg); if (hira(rd) === kana || (pm && hira(pm.mg.r) === kana)) { for (let x = i + 1; x < q; x++) { toks[x].gl = 1; delete toks[x].mg; delete toks[x].nn; } continue; }
+    // a name or word whose dictionary reading differs from the one in brackets (忠(ちゅう), 野口(のぐち), 小寿々(こすず)): the brackets still hold its reading, so use it
+    const KJ = /[\u4E00-\u9FFF々〆]/;
+    if (kana.length > 8 || !KJ.test(toks[i - 1].s)) continue;
+    let p0 = i - 1; while (p0 > 0 && KJ.test(toks[p0 - 1].s) && toks[p0 - 1].p !== "記号") p0--;
+    const run = toks.slice(p0, i); if (run.some(t => t.mg || t.gl)) continue;
+    const kat = kana.replace(/[\u3041-\u3096]/g, c => String.fromCharCode(c.charCodeAt(0) + 0x60));
+    for (let x = i + 1; x < q; x++) { toks[x].gl = 1; delete toks[x].mg; delete toks[x].nn; }
+    if (run.length > 1) { toks.splice(p0, run.length, { ...run[run.length - 1], s: run.map(t => t.s).join(""), b: run.map(t => t.s).join(""), p: "名詞", d: "固有名詞" }); i -= run.length - 1; q -= run.length - 1; }
+    toks[p0].r = kat; delete toks[p0].nn;
+  }
+  return toks;
 }
 const levelOf = (j, key, rd) => { const e = findEntries(j, key, rd)[0]; return e ? e[4] || 0 : 0; };
 // Subtitle words (already split into words by Language Reactor): JLPT level, a short English gloss, and whether it is grammar (particle, auxiliary…)
@@ -78,7 +333,7 @@ function shortGloss(e) {
 }
 // a conjugated form with its own dictionary entry as a set expression (ください, いらっしゃい, なさい): not a noun that happens to share the spelling (して 仕手)
 const PHRASE_POS = new Set(["exp", "int", "aux", "aux-v"]);
-const exactPhrase = (j, sf) => findEntries(j, sf, "").filter(e => (e[0].includes(sf) || e[1].includes(sf)) && e[2][0] && e[2][0][0].some(t => PHRASE_POS.has(t)));
+const exactPhrase = (j, sf) => findEntries(j, sf, "").filter(e => (e[0].includes(sf) || e[1].includes(sf)) && e[2][0] && e[2][0][0].some(t => PHRASE_POS.has(t)) && !(/^[\u3041-\u3096]{1,2}$/.test(sf) && e[2][0][0].includes("int") && !e[2][0][0].includes("exp")));   // a verb form of two kana (いた, いえ) is not the interjection 痛, いいえ
 // ---- Potential verbs: the word splitter reads 買える, 作れる, 泳げる (and the casual ら抜き 食べれる, 見れる, 来れる) as verbs of their own,
 // and JMdict mostly lists them only under 買う, 作る, 泳ぐ. potentialOf finds that plain verb. When the form has an entry of its own,
 // "use" says whether that entry is just "can …" (読める, 使える: use the plain verb) or a different word (売れる "to sell well": keep it).
@@ -141,7 +396,7 @@ function soundOf(j, key, rd) {
 }
 // ---- Katakana compounds (ヴィランポイント, ヒーローアカデミア): no entry as a whole, but every part is a word. soundOf-style lookup, parts ≥ 2 characters.
 function compoundOf(j, key) {
-  if (!/^[\u30A1-\u30FAー]{4,24}$/.test(key) || findEntries(j, key, "").length) return null;
+  if (key === "プーチン" || !/^[\u30A1-\u30FAー]{4,24}$/.test(key) || findEntries(j, key, "").length) return null;   // a name, not プー + チン
   const memo = new Map();
   const part = w => { if (!memo.has(w)) { const e = /^ー/.test(w) ? null : findEntries(j, w, "").find(e => e[0].includes(w) || e[1].some(r => hira(r) === hira(w))); memo.set(w, e || null); } return memo.get(w); };
   const best = (i) => {   // fewest parts, then the longest first part
@@ -263,8 +518,9 @@ browser.runtime.onMessage.addListener((msg) => {
     let list = findEntries(j, msg.key, msg.rd), from = "";
     { const sf0 = String(msg.sf || "").slice(0, 100); if (!list.length && sf0 && sf0 !== msg.key) { const alt = findEntries(j, sf0, ""); if (alt.length) list = alt; } }
     // the form on the page has its own entry (ください, いらっしゃい): show that first, with the dictionary form it comes from
+    // (but すな written for 砂 is just that word's spelling, not another word)
     const sf = String(msg.sf || "").slice(0, 100);
-    if (sf && sf !== msg.key) { const ex = exactPhrase(j, sf); if (ex.length) { list = [...ex, ...list.filter(e => !ex.includes(e))]; from = msg.key; } }
+    if (sf && sf !== msg.key && !(list[0] && list[0][1].some(r => hira(r) === hira(sf)))) { const ex = exactPhrase(j, sf); if (ex.length) { list = [...ex, ...list.filter(e => !ex.includes(e))]; from = msg.key; } }
     // 買える: the 買う entry, labelled as its potential form; 売れる ("to sell well") keeps its own entry, with a note that it can also mean "can sell"
     let pot = null; const pt = !from && potentialOf(j, msg.key, msg.rd);
     if (pt) { pot = { plain: pt.plain, can: canGloss(pt.e), rd: pt.rd, casual: pt.casual, also: !pt.use }; if (pt.use) list = [pt.e, ...list.filter(e => e !== pt.e && !pt.own.includes(e))]; }

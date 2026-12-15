@@ -1,6 +1,8 @@
 ruby.jls-ruby { ruby-position: over; }
 ruby.jls-ruby rt { font-size: 0.68em; line-height: 1; -moz-user-select: none; user-select: none; font-weight: normal; letter-spacing: 0; }
 html.jls-furi-off ruby.jls-ruby rt { display: none; }
+/* a site's own furigana that the site hides, on a kanji you still need it for (bunko.ai's furigana menu) */
+html:not(.jls-furi-off) rt.jls-site-rt { visibility: visible !important; display: ruby-text !important; }
 .jls-w { border-radius: 3px; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
 html.jls-hl.jls-hl-mastered   .jls-w[data-st="mastered"]   { background: rgba(155, 127, 224, 0.34); }
 html.jls-hl.jls-hl-learned    .jls-w[data-st="learned"]    { background: rgba(45, 181, 122, 0.32); }

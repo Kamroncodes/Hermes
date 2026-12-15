@@ -44,7 +44,8 @@
   const FUNC = new Set(["助詞", "助動詞", "記号"]);
   function countable(t) {
     switch (t.p) {
-      case "名詞": return ["一般", "サ変接続", "形容動詞語幹", "副詞可能"].includes(t.d);
+      case "名詞": return ["一般", "サ変接続", "形容動詞語幹", "副詞可能"].includes(t.d)
+        || (t.d === "固有名詞" && /^[\u3041-\u3096ー]+$/.test(t.s) && t.l > 0);   // みどり, a name in kuromoji, is 緑 in kana text
       case "動詞": return t.d === "自立" && t.b !== "する";
       case "形容詞": return t.d === "自立";
       case "副詞": return true;
@@ -101,7 +102,7 @@
   }
 
   // Endings that belong to the verb or adjective before them: auxiliaries (た, ない, ます…), the て / で that joins verbs, and helper verbs (いる, しまう…)
-  const absorbable = u => u.p === "助動詞" || (u.p === "助詞" && u.d === "接続助詞" && (u.s === "て" || u.s === "で")) || (u.p === "動詞" && u.d === "非自立");
+  const absorbable = u => u.p === "助動詞" || (u.p === "助詞" && u.d === "接続助詞" && (u.s === "て" || u.s === "で")) || (u.p === "動詞" && (u.d === "非自立" || u.d === "接尾"));   // 接尾: passive/causative れる, られる, せる (作ら+れます)
   // A page often puts a word's stem and its ending in different elements (<a><ruby>忘<rt>わす</rt></ruby>れ</a>て).
   // When a text node starts right after a verb or adjective, return that head word, so the node's leading endings stay part of it.
   function leadHead(tokens, lo) {
@@ -122,6 +123,16 @@
       if (end >= 0) { const key = head0.b && head0.b !== "*" ? head0.b : head0.s, st = lookup(idx, key); segs.push({ k: "w", st, key, rd: null, jl: st ? 0 : (countable(head0) ? head0.l || 0 : 0), lv: countable(head0) ? head0.l || 0 : 0, parts: partsOf(0, end) }); i = end + 1; }
     }
     while (i < n) {
+      { // grammar that kuromoji tags as a noun or a free verb: plain text under its grammar bar, never a vocab word
+        const t = tokens[i];
+        const gNoun = (t.p === "名詞" && (t.d === "非自立" && /^(の|ん|もん|よう|わけ|こと|ため)$/.test(t.s) || t.d === "接尾" && /^(そう|みたい)$/.test(t.s) && i > 0 && /^(形容詞|動詞)$/.test(tokens[i - 1].p))) || (t.p === "フィラー" && /^(と|なんか)$/.test(t.s)) || (t.p === "接続詞" && /^じゃ(あ|ー)?$/.test(t.s)) || (t.p === "形容詞" && /^(ほしい|欲しい)$/.test(t.b) && i > 0 && tokens[i - 1].p === "助詞" && /^[てで]$/.test(tokens[i - 1].s));   // 〜てほしい: wanting someone to do it   // 下がるのは, ような, おいしそう, と at a line start
+        let q = i - 1; while (q >= 0 && tokens[q].p === "記号" && tokens[q].d === "空白") q--;
+        const helper = t.p === "動詞" && q >= 0 && q < i - 1 && tokens[q].p === "助詞" && tokens[q].d === "接続助詞" && /^[てで]$/.test(tokens[q].s) && /^(いる|ある|おく|しまう|いく|くる|くださる|もらう|あげる|くれる)$/.test(t.b);   // すんで　いました, しないで　ください: the helper after a space
+        if (gNoun || helper) {
+          let end = i; if (helper) while (end + 1 < n && absorbable(tokens[end + 1])) end++;
+          segs.push({ k: "t", parts: partsOf(i, end) }); prevSaen = false; i = end + 1; continue;
+        }
+      }
       let hit = null;
       for (let j = Math.min(n - 1, i + 3); j >= i && !hit; j--) {
         // particles, auxiliaries and punctuation are grammar, not vocabulary: never part of a word match
@@ -137,6 +148,8 @@
         if (st) hit = { j, key, st, sg: idx.stg.get(key) };
       }
       const t = tokens[i];
+      if (t.gl) { segs.push({ k: "t", parts: [{ t: t.s, r: "" }] }); prevSaen = false; i++; continue; }   // gl: a reading in brackets after its word
+      if (!hit && t.p === "接頭詞" && /^(お|ご|御)$/.test(t.s) && tokens[i + 1] && tokens[i + 1].p === "名詞") { segs.push({ k: "t", parts: [{ t: t.s, r: "" }] }); prevSaen = false; i++; continue; }   // お寿司, お墓: the polite prefix is not the word 尾
       const absorb = (end, head) => {
         if (head.p === "動詞" || head.p === "形容詞") {
           while (end + 1 < n) {
@@ -147,28 +160,46 @@
         }
         return end;
       };
+      // a hiragana word kuromoji took for a verb but that the sentence uses as a noun (うみに = 海, かえるが = 蛙)
+      if (t.nn && !t.cont) {
+        const st = lookup(idx, t.nn.k);
+        segs.push({ k: "w", st, key: t.nn.k, rd: t.nn.r, jl: st ? 0 : t.nn.l, lv: t.nn.l, parts: rubyParts(t.s, t.r, kanjiKnown) });
+        counted.push({ id: t.nn.k, st, sg: idx.stg.get(t.nn.k), at: i });
+        prevSaen = false; i++; continue;
+      }
+      // a word the dictionary has whole that kuromoji cut in pieces (お風呂, 二人, に+ん+ぎょ = 人魚): one word, unless your own card covers as much
+      const mg = t.mg;
+      if (mg && i + mg.n <= n && (!hit || hit.j < i + mg.n - 1) && tokens.slice(i, i + mg.n).map(u => u.s).join("") === mg.s && !tokens.slice(i, i + mg.n).some(u => u.cont)) {
+        const st = lookup(idx, mg.k);
+        segs.push({ k: "w", st, key: mg.k, rd: mg.r, jl: st ? 0 : mg.l, lv: mg.l, parts: rubyParts(mg.s, mg.r, kanjiKnown) });
+        let cnt = false; for (let q = i; q < i + mg.n; q++) if (countable(tokens[q])) { cnt = true; break; }
+        if (cnt) counted.push({ id: mg.k, st, sg: idx.stg.get(mg.k), at: i });
+        prevSaen = false; i += mg.n; continue;
+      }
       if (hit) {
         const head = tokens[hit.j];
         const end = absorb(hit.j, head);
-        segs.push({ k: "w", st: hit.st, key: hit.key, rd: (hit.j === i && head.s === head.b) ? head.r : null, lv: head.l || 0, parts: partsOf(i, end) });   // lv: JLPT level, for highlighting by level
+        segs.push({ k: "w", st: hit.st, key: hit.key, rd: (hit.j === i && head.s === head.b) ? head.r : (hit.j === i && head.hr) || null, lv: head.l || 0, parts: partsOf(i, end) });   // lv: JLPT level, for highlighting by level
         // only vocabulary counts toward the totals, even for words in the tracker (pronouns, numbers, names, suffixes, conjunctions are ignored)
         let cnt = false; for (let q = i; q <= hit.j; q++) if (countable(tokens[q]) && !tokens[q].cont) { cnt = true; break; }
         if (cnt) counted.push({ id: hit.key, st: hit.st, sg: hit.sg, at: i });   // at: token index, to tell which sentence the word is in
         prevSaen = false; i = end + 1; continue;
       }
       if (t.p === "記号") { segs.push({ k: "t", parts: rubyParts(t.s, t.r, kanjiKnown) }); prevSaen = false; i++; continue; }
+      // a particle or ending left on its own (の, は, に, です, た) is grammar: plain text under its grammar bar, never a vocab word (の must not open 野)
+      if (t.p === "助詞" || t.p === "助動詞") { segs.push({ k: "t", parts: rubyParts(t.s, t.r, kanjiKnown) }); prevSaen = false; i++; continue; }
       // the same word spelled another way (ホント for your 本当 card), or 本当に for 本当: your card's colour
       const vf = countable(t) || t.p === "副詞" ? [...(t.v || []), ...(t.p === "副詞" && /に$/.test(t.b || "") ? [t.b.slice(0, -1)] : [])].find(f => f && lookup(idx, f)) : null;
       if (vf) {
         const end = absorb(i, t), vst = lookup(idx, vf);
-        segs.push({ k: "w", st: vst, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : null, lv: t.l || 0, parts: partsOf(i, end) });
+        segs.push({ k: "w", st: vst, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : t.hr || null, lv: t.l || 0, parts: partsOf(i, end) });
         if (countable(t) && !t.cont) counted.push({ id: vf, st: vst, sg: idx.stg.get(vf), at: i });
         prevSaen = false; i = end + 1; continue;
       }
       const skipSuru = t.p === "動詞" && t.b === "する" && prevSaen;
       if (countable(t) && !skipSuru && !t.cont) counted.push({ id: (t.b && t.b !== "*") ? t.b : t.s, st: null, at: i });
       const end = absorb(i, t);
-      segs.push({ k: "w", st: null, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : null, jl: countable(t) ? t.l || 0 : 0, lv: countable(t) ? t.l || 0 : 0, parts: partsOf(i, end) });   // jl: JLPT level of a word not in the tracker
+      segs.push({ k: "w", st: null, key: (t.b && t.b !== "*") ? t.b : t.s, rd: t.s === t.b ? t.r : t.hr || null, jl: countable(t) ? t.l || 0 : 0, lv: countable(t) ? t.l || 0 : 0, parts: partsOf(i, end) });   // jl: JLPT level of a word not in the tracker
       prevSaen = t.p === "名詞" && t.d === "サ変接続";
       i = end + 1;
     }
