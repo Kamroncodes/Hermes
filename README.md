@@ -9,7 +9,7 @@ It is a single static page (`index.html`) with its data in JSON files next to it
 
 The repo also holds a companion browser extension for Chrome and Firefox, **Japanese Study Reader**, in [`extension/`](extension/). See [Browser extension](#browser-extension) below.
 
-**Current version:** app 06.000, extension 06.000 (build `Hermes_Extension_a.06.000_e.06.000`).
+**Current version:** app 06.001, extension 06.001 (build `Hermes_Extension_a.06.001_e.06.001`).
 
 ## Files
 
