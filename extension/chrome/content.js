@@ -720,12 +720,14 @@
     });
     return `<div class="box"><div class="lbl"><b>Kanji flashcards</b><span class="m">as of last import</span></div>${rows.join("")}<div class="m" id="stgmsg"></div></div>`;
   }
-  function inTracker(key, e) {
-    if (!idx) return false;
-    if (idx.info.has(key)) return true;
-    if (e) { const forms = e.k.length ? e.k : e.r; return forms.some(f => idx.info.has(f)); }
-    return false;
+  // Your list row for a word: by the spelling on the page, or by another spelling of the same dictionary entry (ほんと on a 本当 card)
+  function trackerRow(key, e, card) {
+    if (!idx) return null;
+    const r = idx.info.get(key) || (card && idx.info.get(card)); if (r) return r;
+    if (e) { const f = (e.k.length ? e.k : e.r).find(x => idx.info.has(x)); if (f) return idx.info.get(f); }
+    return null;
   }
+  function inTracker(key, e) { return !!trackerRow(key, e); }
   // Words queued for export but not exported yet: no red "not on your list" highlight, and the card says so
   let queued = new Set();
   const setQueued = list => { queued = new Set((list || []).filter(a => a && !a.exported).map(a => a.key)); };
@@ -849,7 +851,7 @@
     box.innerHTML = `<div class="hd">${plate(key, "", false, "…", SC.none, "—")}<div class="meta m">Looking up…</div></div>`;
     showWord();
     let res; try { res = await B.runtime.sendMessage({ type: "define", key, rd, sf: mt.sf || "" }); } catch (e) { res = { ok: false, error: String(e) }; }
-    const tr = idx && idx.info.get(key);
+    const tr = trackerRow(key, res && res.ok && res.entries.length ? res.entries[0] : null, mt.card);
     curTr = tr || null; curKey = key;
     let changes = [], addedList = []; try { const g = await B.storage.local.get(["changes", "added"]); changes = g.changes || []; addedList = g.added || []; } catch (e) {}
     curAudio = null; curEntry = null;
