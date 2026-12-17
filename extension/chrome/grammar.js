@@ -64,7 +64,7 @@ const TIME = /^(時|とき|分|日|月|年|曜日|週|朝|昼|夜|晩|夕方|午
 const MEANS = new Set(['バス','電車','車','自転車','飛行機','タクシー','地下鉄','船','新幹線','ペン','鉛筆','箸','はし','手','日本語','英語','言葉','電話','メール','ナイフ','はさみ','カード','現金','歩き','足','声','テレビ','ラジオ','インターネット','ネット','SNS','LINE','ブログ','ツイッター','アプリ','サイト','ウェブ','パソコン','コンピューター','機械','道具','方法','フランス語','中国語','ドイツ語','スペイン語','韓国語','ひらがな','漢字','手紙','木','紙','石','材料','円','ドル','クレジットカード']);
 const SCOPE_N = /^(中|うち|世界|クラス|家族|町|全部|全員|みんな|国|日本|学校|会社|チーム|グループ|中学|高校|大学|村|市|県|東京|中で)$/;
 const QUOTE = new Set(['思い出す','言う','思う','聞く','書く','考える','呼ぶ','答える','話す','伝える','叫ぶ','信じる','感じる','約束','説明','頼む','決める','いう','申す','おっしゃる','言える','思える','わかる','分かる','知る','認める','思い込む','判断','主張','述べる','尋ねる','宣言','聞こえる','見る','呼ばれる','称する']);
-const WITH = new Set(['話す','会う','結婚','遊ぶ','一緒','けんか','喧嘩','別れる','似る','比べる','戦う','踊る','違う','付き合う','相談','約束','話し合う','出会う','仲良く','友達','協力','競争','握手','交換']);
+const WITH = new Set(['すれ違う','話す','会う','結婚','遊ぶ','一緒','けんか','喧嘩','別れる','似る','比べる','戦う','踊る','違う','付き合う','相談','約束','話し合う','出会う','仲良く','友達','協力','競争','握手','交換']);
 const KNOW = new Set(['分かる','わかる','知る','覚える','忘れる','聞く','調べる','考える','教える','尋ねる','決める','確かめる','気づく','言う','わからない','見る']);
 const STATE = new Set(['結婚','知る','住む','持つ','着る','似る','死ぬ','来る','行く','帰る','起きる','止まる','開く','閉まる','太る','痩せる','やせる','疲れる','壊れる','覚える','座る','立つ','付く','つく','消える','終わる','始まる','残る','曲がる','入る','出る','乾く','濡れる','冷える','晴れる','曇る','混む','空く','かかる','掛かる','似合う','持っ','勤める','離れる','並ぶ','落ちる','割れる','汚れる','生きる','咲く']);
 const nextVerb = (T, i, n = 6) => { for (let j = i + 1; j < T.length && j <= i + n; j++) { if (T[j].p === '動詞') return T[j]; if (T[j].p === '記号' && /[。！？!?、]/.test(T[j].s)) return null; } return null; };
@@ -95,12 +95,24 @@ const R = {
     if (pv && pv.p === '名詞' && /^(人|女|男|子|子供|友達|友人|先生|母|父|彼|彼女|みんな|皆|客|お客|相手|外国人|日本人|学生|家族|兄|姉|弟|妹)$/.test(pv.b)) return 'n5-007';   // 外国の人にも人気: to / for people
     if (pv && T[i - 1] === pv && nv && (/^(皆さん|みなさん|皆様|みなさま|我々|私|僕|俺|あたし|あなた|貴方|お前|君|彼|彼女|私たち|僕たち)$/.test(pv.b) || (pv.p1 === '接尾' && /^(さん|君|くん|ちゃん|様|氏)$/.test(pv.b)))) return 'n5-007';   // 皆さんにおごる, 小道君に言う: to people
     if (pv && T[i - 1] === pv && nv && /^(ある|いる|おる|無い|ない)$/.test(nv.b) && /^(所|ところ|場所|辺り|あたり|近く|庭|部屋|家|町|道|隅|端|奥|中|外)$/.test(pv.b)) return 'n5-006';   // あんな所にお墓があった: where something is
+    // 接客中に, 仕事中に: during (a time, not "inside")
+    if (pv && T[i - 1] === pv && pv.b === '中' && T[i - 2] && T[i - 2].p === '名詞' && T[i - 2].p1 !== '非自立') return 'n5-005';
+    if (pv && T[i - 1] === pv && pv.b === '絶対') return 'adv';   // 絶対に: adverb, not one of these
+    // 居場所なんてない / 時間がある: the thing that exists comes after に, and ない / ある close the clause
+    if (pv && pv.p === '名詞' && !/^(命|生活|人生)$/.test(pv.b) && T.slice(i + 1, i + 6).some(x => /^(ある|ない|無い)$/.test(x.b) && (x.p === '形容詞' || x.p === '動詞')) && !T.slice(i + 1, i + 6).some(x => x.p === '動詞' && x.b !== 'ある')) return 'n5-006';
+    // a noun + に + a verb or adjective in the same clause, with no rule above: a person it is aimed at (警察に連絡, 小学生には難しい), a place or thing it goes onto (施設に預ける, ノートに書く)
+    const PLACEY = /^(日本|東京|京都|大阪|アメリカ|中国|韓国|ロシア|自衛隊|学校|会社|病院|施設|警察署|駅|空港)$/, GOES = /^(着く|到着|入る|入隊|迷う|立つ|分かれる|進む|連れる|帰る|行く|来る|戻る|向かう)$/;
+    { const adj = T.slice(i + 1, i + 4).find(x => x.p === '形容詞' && x.p1 !== '非自立' && x.p1 !== '接尾');
+      const person = pv && (pv.p1 === '固有名詞' || pv.p1 === '代名詞' || (pv.p1 === '接尾' && /^(さん|ちゃん|君|くん|様)$/.test(pv.b)) || /^(親|女性|男性|小学生|警察|先生|子|子供|人間|相手|私|彼|彼女|あなた|お前|お客|客|他人|副院長|院長|棟梁|母上|妻|夫|お偉方|たち|ブローカー|孤児|兄|姉|弟|妹|母|父|友達|友人|生徒|患者|部下|上司|先輩|後輩)$/.test(pv.b));
+      if (pv && pv.p === '名詞' && pv.p1 !== '非自立' && pv.p1 !== '数' && pv.p1 !== '形容動詞語幹' && pv.p1 !== '副詞可能' && !/^(たま|急|単純|元|秘密裏|マジメ|真面目|普通|自然|簡単|ホント|ほんと|ホンマ|ほんま)$/.test(pv.b) && T[i - 1] === pv && (nv || adj)) {
+        if (person && !PLACEY.test(pv.b) && pv.p2 !== '地域' && pv.p2 !== '組織' && pv.p1 !== '代名詞' || person && pv.p1 === '代名詞' && !/^(ここ|そこ|あそこ|どこ|これ|それ|あれ|どれ|此処|其処|何|なに|なん)$/.test(pv.b)) { if (!(nv && GOES.test(nv.b))) return 'n5-007'; } } }   // the thing the action is aimed at or goes onto
     return null;
   },
   'で': (T, i) => {
     const pv = prevContent(T, i), rest = T.slice(i + 1, i + 6).map(x => x.b).join('');
     if (pv && SCOPE_N.test(pv.b) && /一番|いちばん|最も|もっとも|最高|最初/.test(rest)) return 'n5-011';
     if (pv && /^(みんな|皆|皆さん|全員)$/.test(pv.b)) return 'n5-010';   // みんなで話す: all together
+    if (pv && T[i - 1] === pv && /^(遠く|近く|ところ|とこ|辺り|あたり|周り|まわり|そば|傍)$/.test(pv.b)) return 'n5-009';   // 遠くでセミの鳴き声, 先生のところで: where it happens
     if (pv && (MEANS.has(pv.b) || MEANS.has(pv.s) || /語$/.test(pv.b))) return 'n5-010';
     if (pv && /^(全部|ぜんぶ|合計|全体|全員|総計)$/.test(pv.b)) return 'n5-010';   // ぜんぶで 29,500円: in total
     if (pv && pv.p === '助詞' && /^(だけ|のみ)$/.test(pv.s)) return 'n5-009';   // 日本だけで売っている: where
@@ -125,6 +137,7 @@ const R = {
     const nv = nextVerb(T, i, 6), rest = T.slice(i + 1, i + 5).map(x => x.b);
     if (rest.some(b => b === '一緒') || (nv && WITH.has(nv.b))) return 'n5-013';
     if (nv && QUOTE.has(nv.b)) return 'n4-001';
+    if (pv0 && T[i - 1] === pv0 && pv0.p === '名詞' && (pv0.p1 === '固有名詞' || pv0.p1 === '代名詞' || /^(先生|友達|友人|仲間|家族|母|父|彼|彼女|相手|恋人|人|親)$/.test(pv0.b)) && ((T[i + 1] && T[i + 1].s === 'は') || (nv && /違う|すれ違う|やる|ヤる|寝る|する/.test(nv.b)))) return 'n5-013';   // 先生とは, 人とすれ違う: together with
     return null;
   },
   'か': (T, i) => {
@@ -144,6 +157,7 @@ const R = {
     if (pv && pv.b === '中') return 'n4-006';   // 忙しい毎日の中でも: even among   // question word + でも is its own point
     if (/ませんか|ましょう|ようか|ようよ|たらどう|はどう|ない？|ないか/.test(rest)) return 'n5-031';
     if (/ても|でも/.test(T.slice(i - 1, i + 1).map(x => x.s).join('')) && pv && pv.p === '動詞') return 'other';
+    if (pv && T[i - 1] === pv && pv.p === '名詞' && pv.p1 !== '代名詞' && T[i].p1 === '副助詞' && !/^(こと|事|分野|方面|地域|部分|面|場所|ところ|所)$/.test(pv.b) && !T.slice(Math.max(0, i - 4), i - 1).some((x, q, A) => x.b === 'か' && A[q - 1] && /^(何|誰|どこ|いつ)$/.test(A[q - 1].b))) return 'n4-006';   // 今でも, 駄目でも: even (not ことでも / 分野でも = also, nor 何か問題でも = or something)
     return null;
   },
   'って': (T, i) => {   // hearsay only after a verb / adjective / ending, at the end of the clause, with no 言う-type verb coming; after a noun it names or quotes
@@ -276,6 +290,10 @@ const SUFFIXED = (c, re, bad) => c.t0.p1 === '接尾' ? !re.test(c.t0.r || '') :
 const PERCEIVE_RE = /^(見る|見かける|見つける|見つかる|見られる|聞く|聞かれる|捕まる|捕まえる|襲う|襲われる|助ける|邪魔|目撃|発見|拝見|逮捕|現れる|通る|呼ぶ|呼び止める|驚かす|呼ぶ)$/;
 const nextVerbOf = c => { const v = nextVerb(c.T, c.T.indexOf(c.last), 6); return v ? v.b : ''; };
 const REJECT = {
+  'n5-015': c => !!c.pv && c.pv.s === 'ん' && c.pv.p1 === '非自立',                                         // 言ってんの: the explaining の after ん, not the possessive の
+  'n4-062': c => c.t0.p === '動詞' && !!c.nx && /^(ない|ん|ぬ)$/.test(c.nx.s),                                 // そうならない / ならん: なる + ない, not the conditional なら
+  'n1-004': c => !!c.pv && /^(でしょ|ましょ)$/.test(c.pv.s) && (!c.nx || c.nx.p === '記号'),                     // ありえないでしょうが！: the ending が closing the sentence, not 〜(よ)うが (だろうが "no matter" stays)
+  'n5-022': c => !!c.pv && c.pv.s === 'しか' && c.t0.s === 'ねえ',                                           // 聞くしかねえ: ねえ is ない, not the particle ね
   'n3-032': c => /物/.test(c.text.slice(c.a0, c.a1)),                                                                // つまらない物です is the noun 物
   'n4-018': c => /^の(で|でも|では)/.test(c.text.slice(c.a0, c.a1)) && !/^のでは?(ある|す|しょ)/.test(c.text.slice(c.a0)),   // ので "because" is not のだ: the で matched だ by its base form
   'n2-005': c => !!c.pv && c.pv.p === '名詞' && c.pv.s !== 'の',   // ネット上では is "on the net", not 〜上で "after doing" (調査の上で / した上で still match)
@@ -308,10 +326,11 @@ const REJECT = {
   'n3-055': c => !(c.pv && (/^(動詞|形容詞|助動詞)$/.test(c.pv.p) || c.pv.s === 'の' || c.pv.p1 === '連体化')),         // 〜うちに after a verb / の, not "our house"
   'n3-060': c => !(c.pv && (c.pv.p1 === '数' || /[0-9０-９一二三四五六七八九十]$/.test(c.pv.s))),                       // 〜おきに after a number, not お気に
   'n2-036': c => !(c.pv && (c.pv.p === '動詞' || c.pv.p1 === 'サ変接続') && c.pv.s !== '手当'),                         // 〜次第 after a verb or action noun, not 手当たり次第
+  'n3-106': c => /[」』”]$|[(（][\u30A0-\u30FF]+[)）]$/.test(c.text.slice(0, c.a0)) || !c.nxs || c.nxs.p === '記号' || /^(さ|の|よ|ね|な|ぞ|ぜ|って)$/.test(c.nxs.s) || (() => { const k = c.T.indexOf(c.last); return c.T.slice(k + 1, k + 5).some(x => x.p === '動詞' && /^(思う|思える|聞く|言う|聞こえる|感じる|知る|聞き|お聞き)$/.test(x.b)); })() || !(!!c.pv && c.pv.p !== '記号' && c.pv.p1 !== '非自立' && (c.pv.p === '名詞' || c.pv.p === '副詞' || (c.pv.p === '助詞' && /^(に|で|と|から|まで|へ|を)$/.test(c.pv.s)))),   // veto unless 〜だって (even) follows a word and the clause goes on (雨だって at the end, 〜だって思う, 〜だってさ are quotes / hearsay): 私だって, いつだって; not the sentence-opening excuse だって or 行くんだって (hearsay)
   'n5-075': c => c.t0.p === '助動詞',                                           // the く of たく is 〜たい, not an adverb
   'n4-092': c => !(c.pv && c.pv.p === '動詞'),   // 〜始める needs a verb stem before it; 戦争を始める is the verb 'start'
   'n5-069': c => !!c.pv && ((c.pv.s === 'の' && c.pv.p1 === '非自立') || (c.pv.p === '名詞' && (c.pv.p2 === '地域' || /.(館|港|駅|店|屋|院|園|場|所|空港|校|社|国|州|県|市|町|村|島|山|海|川|寺)$/.test(c.pv.s)))),              // the に of のに is not 〜に行く; a place + に行く is plain destination に
-  'n3-103': c => SUFFIXED(c, /^(シャ|ジャ)$/, /^$/),                            // 者 as a suffix, not 医者 / 若者 as one word
+  'n3-103': c => SUFFIXED(c, /^(シャ|ジャ)$/, /^(医者|若者|役者|患者|芸者|記者)$/),                            // 者 as a suffix, not 医者 / 若者 as one word
   'n4-126': c => (!!c.pv && c.pv.s === '部') || SUFFIXED(c, /^ヤ$/, /^(部屋|母屋|小屋|屋根|屋敷|屋上|屋内|屋外|八百屋|問屋)?$/),                            // 屋 as a suffix, not 部屋
   'n3-104': c => SUFFIXED(c, /^(カ|ガ)$/, /^(実家|民家|隣家|生家|自家|大家|分家|本家|旧家|借家|空き家|持ち家|貸家|廃家|一家|家|国家)$/),                            // 家 as a suffix, not 建築家 as a noun
   'n1-074': c => /[一-鿿]/.test(c.text.slice(c.a0, c.a1).slice(0, 1)) || (!!c.nxs && c.nxs.p !== '記号'),   // ものを in kana, not 物を; regret ものを ends the clause (低いものを 作った is the noun)      // ものを in kana, not 物を
@@ -506,6 +525,9 @@ function endings(T, text, out, crossesEnd) {
     for (let q = out.length - 1; q >= 0; q--) { const o = out[q]; if (o.id !== 'n4-105' || o.segs.length < 2) continue; const k = T.findIndex(x => x.st === o.segs[o.segs.length - 1][0]), b = T[k - 1]; if (b && (b.s === 'こと' || (b.s === 'の' && b.p1 === '非自立'))) out.splice(q, 1); }
     // 何を考えているのか(は分からない), 休みなのかもしれない: the explaining / nominalizing の is part of the か point, not a bare gap in front of it
     for (const o of out) if ((o.id === 'n4-004' || o.id === 'n4-084') && o.segs.length === 1) { const k = T.findIndex(x => x.st === o.segs[0][0]), no = T[k - 1], bf = T[k - 2]; if (k > 1 && no.s === 'の' && no.p === '名詞' && no.p1 === '非自立' && (/^(動詞|形容詞|助動詞)$/.test(bf.p) || bf.s === 'な')) o.segs[0][0] = no.st; }
+    // a reading written in brackets after a word (宿主(やどぬし)) is not Japanese to match grammar in
+    const brk = [...text.matchAll(/[（(][\u3041-\u3096\u30FC\u30FB]+[）)]/g)].map(m => [m.index, m.index + m[0].length]);
+    if (brk.length) for (let k = out.length - 1; k >= 0; k--) if (brk.some(([x, y]) => out[k].segs[0][0] >= x && out[k].segs[0][0] < y)) out.splice(k, 1);
     const keep = out.filter(o => { const [a, b] = span(o), n = size(o); return !out.some(q => q !== o && size(q) > n && span(q)[0] <= a && span(q)[1] >= b && o.segs.every(([x, y]) => q.segs.some(([u, v]) => u <= x && v >= y))); });
     return keep.sort((a, b) => a.segs[0][0] - b.segs[0][0] || (b.segs[b.segs.length - 1][1] - b.segs[0][0]) - (a.segs[a.segs.length - 1][1] - a.segs[0][0]));
   }

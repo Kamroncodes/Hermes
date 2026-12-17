@@ -3,7 +3,7 @@
   const KANJI_RE = /[㐀-䶿一-鿿々]/;
   const RUNS_RE = /[㐀-䶿一-鿿々]+|[^㐀-䶿一-鿿々]+/g;
   const RANK = { "not-started": 0, discovered: 1, studying: 2, learned: 3 };
-  // Vocabulary has a 0-10 stage: 1-3 Discovering, 4-6 Studying, 7-9 Learning, 10 Mastered (kanji keep the 0-9 flashcard steps). Older exports only have a status.
+  // Vocabulary has a 0-10 stage: 1-3 Discovering, 4-6 Studying, 7-9 Learning, 10 Mastered (the kanji flashcards use the same 10 steps since app 0.00.06.000). Older exports only have a status.
   const STAGE_FROM_STATUS = { "not-started": 0, discovered: 1, studying: 4, learned: 7 };
   const stageOf = v => Number.isInteger(v.stage) ? Math.max(0, Math.min(10, v.stage)) : (STAGE_FROM_STATUS[v.status] || 0);
   const bandOf = n => n >= 10 ? "mastered" : n >= 7 ? "learned" : n >= 4 ? "studying" : n >= 1 ? "discovered" : "not-started";
@@ -149,7 +149,7 @@
       }
       const t = tokens[i];
       if (t.gl) { segs.push({ k: "t", parts: [{ t: t.s, r: "" }] }); prevSaen = false; i++; continue; }   // gl: a reading in brackets after its word
-      if (!hit && t.p === "接頭詞" && /^(お|ご|御)$/.test(t.s) && tokens[i + 1] && tokens[i + 1].p === "名詞") { segs.push({ k: "t", parts: [{ t: t.s, r: "" }] }); prevSaen = false; i++; continue; }   // お寿司, お墓: the polite prefix is not the word 尾
+      if (!hit && t.p === "接頭詞" && /^(お|ご|御)$/.test(t.s) && tokens[i + 1] && (tokens[i + 1].p === "名詞" || (t.s === "お" && tokens[i + 1].p === "動詞"))) { segs.push({ k: "t", parts: [{ t: t.s, r: "" }] }); prevSaen = false; i++; continue; }   // お寿司, お墓: the polite prefix is not the word 尾
       const absorb = (end, head) => {
         if (head.p === "動詞" || head.p === "形容詞") {
           while (end + 1 < n) {
@@ -196,6 +196,10 @@
         if (countable(t) && !t.cont) counted.push({ id: vf, st: vst, sg: idx.stg.get(vf), at: i });
         prevSaen = false; i = end + 1; continue;
       }
+      // a lone sound with no card of yours (え?, あ!, ホ別, ひぃ, こわっ, んー) is not a word: え is not 絵, あ is not 亜. Plain text, no vocab card.
+      { const nx = tokens[i + 1], one = t.s.length === 1 && /^[ぁ-ゖァ-ヺー]$/.test(t.s);
+        if (one && (t.p === "フィラー" || t.p === "感動詞" || t.p === "接続詞" || t.s === "ー" || (t.p === "名詞" && /[ァ-ヺ]/.test(t.s)) ||
+            ((t.p === "動詞" || t.p === "形容詞") && t.s !== t.b && nx && (nx.p === "感動詞" || (nx.p === "記号" && /^[ぁぃぅぇぉっ]$/.test(nx.s)))))) { segs.push({ k: "t", parts: rubyParts(t.s, t.r, kanjiKnown) }); prevSaen = false; i++; continue; } }
       const skipSuru = t.p === "動詞" && t.b === "する" && prevSaen;
       if (countable(t) && !skipSuru && !t.cont) counted.push({ id: (t.b && t.b !== "*") ? t.b : t.s, st: null, at: i });
       const end = absorb(i, t);
