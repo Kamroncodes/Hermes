@@ -6008,9 +6008,9 @@ const grAddStages = [[1, "Discovering 1"], [4, "Studying 1"], [7, "Learning 1"]]
 const grKanaOf = f => String(f || "").replace(/\[([^|\]]+)\|([^\]]+)\]/g, "$2");
 function grWordAt(r, w, pc) {   // the dictionary form behind a part or piece, or null when it isn't a real word
   const W = r.words[w]; if (!W) return null;
-  if (pc === null || pc === undefined || pc < 0) { if (W.pieces && W.pieces.length || !GR_WORD_KINDS.has(W.k)) return null; return { base: W.base || W.t, kana: W.bk || grKanaOf(W.f), m: W.m }; }
+  if (pc === null || pc === undefined || pc < 0) { if (W.pieces && W.pieces.length || !GR_WORD_KINDS.has(W.k)) return null; return { base: W.base || W.t, kana: W.bk || grKanaOf(W.f), m: W.m, t: W.t }; }
   const P = W.pieces && W.pieces[pc]; if (!P || !P.base) return null;
-  return { base: P.base, kana: P.bk || (P.base === P.t ? grKanaOf(P.f) : ""), m: P.m };
+  return { base: P.base, kana: P.bk || (P.base === P.t ? grKanaOf(P.f) : ""), m: P.m, t: P.t };
 }
 function grSentenceFor(r, w) {   // only the sentence that holds this word, when the box held several
   const groups = [[]]; r.words.forEach((x, i) => { groups[groups.length - 1].push(i); if (/[。！？!?]$/.test(x.t) && i < r.words.length - 1) groups.push([]); });
@@ -6050,6 +6050,17 @@ function grHasExample(row, plain) {   // is this sentence already one of the wor
   const d = EXS ? exFor(row) : null; return !!(d && d.some(([jp]) => grExPlainNorm(jp) === p));
 }
 const grTwin = f => (tracker.vocab || []).find(x => trkSameVocab({ kanji: f.kanji, hiragana: f.hiragana }, x));
+// Your list row for a word written another way: ほんと or ほんとう in a sentence is your 本当 card. Looks up the dictionary entries
+// for each spelling and takes the row that belongs to one of them; when two different rows could fit (かみ: 紙 and 神), none.
+function grListRowByDict(...forms) {
+  const D = DICT; if (!D || !tracker.vocab) return null;
+  forms = forms.filter(Boolean); if (forms.some(f => KRE.test(f))) forms = forms.filter(f => KRE.test(f));   // 本島 never matches 本当 by sound
+  const ents = new Set(); forms.forEach(f => [f, toHira(f)].forEach(k => (D.i[k] || []).forEach(i => ents.add(i))));
+  const rows = new Set();
+  ents.forEach(i => { const e = D.e[i], ks = e[0] || [], rs = (e[1] || []).map(toHira);
+    tracker.vocab.forEach(v => { if ((v.kanji ? ks.includes(v.kanji) : true) && trkReads(v).some(x => rs.includes(toHira(x)))) rows.add(v); }); });
+  return rows.size === 1 ? [...rows][0] : null;
+}
 function grAddHtml(r, known) {
   const A = gr.add; if (!A) return "";
   const head = `<div class="gdhead"><button class="btn ghost sm back" data-act="gr-addback">‹ Back</button><b>Add to my words</b><button class="btn ghost sm gdx" data-act="gr-close" aria-label="Close">✕</button></div>`;
@@ -6140,7 +6151,7 @@ function grVocabCards(r) {   // each real word in the sentence (whole parts and 
   return out;
 }
 function grVCardHtml(r, x) {   // a word card like the Library's: on your list it shows your stage, otherwise "Not on list" with the dictionary's level
-  const { wd } = x, kanji = KRE.test(wd.base) ? wd.base : "", kana = kanji ? toHira(wd.kana || "") : wd.base, twin = grTwin({ kanji, hiragana: kana }) || (kanji ? null : grTwin({ kanji, hiragana: toHira(wd.base) }));
+  const { wd } = x, kanji = KRE.test(wd.base) ? wd.base : "", kana = kanji ? toHira(wd.kana || "") : wd.base, twin = grTwin({ kanji, hiragana: kana }) || (kanji ? null : grTwin({ kanji, hiragana: toHira(wd.base) })) || grListRowByDict(wd.base, wd.t, wd.kana);
   let n = twin ? vN(twin) : ""; if (!twin && DICT) { const e = grDictFind(wd.base, wd.kana); n = e ? (e[4] ? "N" + e[4] : dictLevel(e[0][0] || "", e[1][0] || "")) : ""; if (!/^N[1-5]$/.test(n || "")) n = ""; }
   const st = twin ? vstage(twin) : 0, top = twin ? rowSurface(twin) : kanji || kana, rd = twin ? rowReading(twin) : kanji ? kana : "";
   return `<button type="button" class="npbtn${gr.openW === x.w ? " gsel2" : ""}" data-act="gr-word" data-i="${x.w}" aria-expanded="${gr.openW === x.w}">${npCard("V", n, top, rd, st)}${twin ? "" : `<span class="npoff">Not on list</span>`}</button>`;
@@ -6219,7 +6230,7 @@ function grSentVocab(s) {
   const out = [], seen = new Set();
   (s.words || []).forEach((w, wi) => { if (["particle", "grammar", "ender"].includes(grKind(w.k)) || /^[\s、。，．,.!?！？「」『』（）()【】・…：:；;〜~ー-]+$/.test(w.t || "")) return;
     ((w.pieces || []).length ? w.pieces : [w]).forEach(x => { const base = x.base || x.t; if (!base || seen.has(base) || /^[ぁ-ゖー]{1,2}$/.test(base) && (w.pieces || []).length) return; seen.add(base);
-      const row = tracker.vocab.find(v => { const sf = rowSurface(v); return sf && (sf === base || sf === x.t || (x.bk && sf === x.bk)); });
+      const row = tracker.vocab.find(v => { const sf = rowSurface(v); return sf && (sf === base || sf === x.t || (x.bk && sf === x.bk)); }) || grListRowByDict(base, x.t, x.bk);
       out.push({ wi, base, m: x.m || w.m || "", row }); }); });
   return out;
 }
@@ -6372,7 +6383,7 @@ function grSavedRows(known) {
     ${grShad && grShad.id === s.id ? grShadHtml(s, known) : `<button type="button" class="linkbtn quiet gshbtn" data-act="gr-shad" data-id="${esc(s.id)}">Shadow this sentence</button>`}</div>`).join("");
 }
 // Version: public.trial.github.edit. The last three count every requested change to Dev; Hermes takes Dev's number when changes are pushed; a GitHub push raises the third number and resets the last three.
-const APP_VERSION = "0.00.06.000";
+const APP_VERSION = "0.00.06.001";
 { const vt = document.getElementById("vtag"); if (vt) vt.textContent = APP_VERSION; }
 function renderSettings() {
   view = "settings"; S = null;
