@@ -1,6 +1,6 @@
 # Hermes
 
-A Japanese study app: kana, kanji and vocabulary flashcards on a nine-step review ladder, plus a dictionary, grammar sentences, reading and practice activities.
+A Japanese study app: kana, kanji and vocabulary flashcards on a ten-step review ladder, plus a dictionary, grammar sentences, reading and practice activities.
 
 > [!NOTE]
 > **AI features don't work in this version yet.** The website and this repo don't have full AI integration. Features that ask Claude to write or check something (new practice sentences, sentence breakdowns, answer checking) only work when Hermes is opened as an artifact on claude.ai. On the website, and when you run it from this repo, those features show a note saying they're unavailable. Everything else, including flashcards, the dictionary, grammar, reading and saved progress, works normally.
@@ -9,7 +9,7 @@ It is a single static page (`index.html`) with its data in JSON files next to it
 
 The repo also holds a companion browser extension for Chrome and Firefox, **Japanese Study Reader**, in [`extension/`](extension/). See [Browser extension](#browser-extension) below.
 
-**Current version:** app 04.000, extension 04.001 (build `Hermes_Extension_a.04.000_e.04.001`).
+**Current version:** app 06.000, extension 06.000 (build `Hermes_Extension_a.06.000_e.06.000`).
 
 ## Files
 

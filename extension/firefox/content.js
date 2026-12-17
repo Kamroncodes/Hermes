@@ -4,7 +4,7 @@
   window.__jlsLoaded = true;
   const B = typeof browser !== "undefined" ? browser : chrome;
   const DEFAULTS = {
-    furigana: true, badge: true, minimized: false, secOpen: { hl: false, gram: false }, tab: "page", highlight: false, goalHl: false, gloss: false, dict: true, autoplay: false,
+    furigana: true, badge: true, minimized: false, secOpen: { hl: false, gram: false, subs: false }, tab: "page", highlight: false, goalHl: false, gloss: false, dict: true, autoplay: false,
     hl: { mastered: true, learned: true, studying: true, discovered: true },
     gram: true, ghl: { mastered: true, learned: true, studying: true, discovered: true, "not-started": true, none: true },
     knownFrom: 4,
@@ -578,7 +578,8 @@
       ${so.hl ? HL_KEYS.map(k => `<label class="row sub">${sw("hl." + k, settings.hl[k])}${dot(SC[k])}${G_NAME[k]}</label>`).join("") + `<label class="row sub">${sw("goalHl", settings.goalHl)}${dot(SC.none)}${GOAL_TXT()}</label>` : ""}`}
       <div class="row"><label class="row" style="padding:0">${sw("gram", settings.gram)}<b>Underline grammar</b></label>${fold("gram", settings.hlMode === "jlpt" ? 6 : G_BANDS.length)}</div>
       ${so.gram ? (settings.hlMode === "jlpt" ? ["5", "4", "3", "2", "1", "x"].map(n => `<label class="row sub">${sw("glv." + n, settings.glvhl[n] !== false, !settings.gram)}${dot(n === "x" ? "#7D8388" : GLV_COL(+n))}${n === "x" ? "Casual, Kansai, no level" : "N" + n}</label>`).join("") : G_BANDS.map(bd => `<label class="row sub">${sw("ghl." + bd, settings.ghl[bd] !== false, !settings.gram)}${dot(SC[bd])}${bd === "none" ? GOAL_TXT() : G_NAME[bd]}</label>`).join("")) : ""}
-      ${NFON ? `<div class="row"><b>On-screen buttons (Netflix)</b></div><label class="row sub">${sw("osbArrows", settings.osbArrows !== false)}‹ › Previous and next line</label><label class="row sub">${sw("osbRepeat", settings.osbRepeat !== false)}↻ Repeat line, and repeat at 80%</label><div class="m" style="padding-left:24px">Bottom left of the video. They show when you move the mouse.</div>` : ""}
+      ${NFON ? `<div class="row"><b>Subtitles (Netflix)</b><button class="fold" data-act="fold" data-sec="subs" aria-expanded="${!!so.subs}">${so.subs ? "▾" : "▸"}</button></div>
+      ${so.subs ? nfSettingsHtml() + `<div class="box"><div class="m">On-screen buttons</div><label class="row">${sw("osbArrows", settings.osbArrows !== false)}‹ › Previous and next line</label><label class="row">${sw("osbRepeat", settings.osbRepeat !== false)}↻ Repeat line, and repeat at 80%</label><div class="m">Bottom left of the video. They show when you move the mouse.</div></div>` : ""}` : ""}
       ${siteHtml()}</div>
       <div class="two"><button class="bt pri" data-act="import">Import</button><button class="bt" data-act="opts">All options</button></div>`;
   }
@@ -703,19 +704,19 @@
   const dayKey = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
   // One move per card (meaning or reading) per direction per day. Moves from before e.03.000 have no card and moved both.
   const chgId = (srsId, dir, card) => srsId + "|" + (card ? card + "|" : "") + (dir > 0 ? "up" : "down") + "|" + dayKey();
-  const KC = ["NS", "D1", "D2", "D3", "S1", "S2", "S3", "L1", "L2", "L3"];   // the Kanji flashcards' 9 steps, as stations
-  const kcol = n => n >= 7 ? SC.learned : n >= 4 ? SC.studying : n >= 1 ? SC.discovered : SC["not-started"];
+  const KC = ["NS", "D1", "D2", "D3", "S1", "S2", "S3", "L1", "L2", "L3", "M"];   // the Kanji flashcards' 10 steps (app 0.00.06.000 and later), as stations
+  const kcol = n => n >= 10 ? SC.mastered : n >= 7 ? SC.learned : n >= 4 ? SC.studying : n >= 1 ? SC.discovered : SC["not-started"];
   function stgHtml(changes) {
     const tr = curTr; if (!tr || !tr.srsId || !tr.stages) return "";
     const lab = { m: "Meaning", r: "Reading" }, today = "|" + dayKey();
     const rows = ["m", "r"].filter(k => Number.isInteger(tr.stages[k])).map(k => {
       const mine = changes.filter(x => x.srsId === tr.srsId && !x.exported && (x.card || k) === k);
-      const a = tr.stages[k], b = Math.max(1, Math.min(9, a + mine.reduce((t, x) => t + x.dir, 0)));
+      const a = tr.stages[k], b = Math.max(1, Math.min(10, a + mine.reduce((t, x) => t + x.dir, 0)));
       const did = d => mine.some(x => x.dir === d && x.id.endsWith(today));
       return `<div class="mv"><span class="lab">${lab[k]}</span>${b !== a ? `<span class="code was">${KC[a]}</span><span class="m">→</span>` : ""}<span class="code" style="color:${kcol(b)}">${KC[b]}</span>`
         + `<span class="sp m">${b > a ? "moved forward" : b < a ? "moved back" : ""}</span>`
         + `<button class="arr" data-act="stg-down" data-card="${k}" title="Move the ${lab[k].toLowerCase()} card back" aria-label="Move the ${lab[k].toLowerCase()} card back"${did(-1) || b <= 1 ? " disabled" : ""}>‹</button>`
-        + `<button class="arr" data-act="stg-up" data-card="${k}" title="Move the ${lab[k].toLowerCase()} card forward" aria-label="Move the ${lab[k].toLowerCase()} card forward"${did(1) || b >= 9 ? " disabled" : ""}>›</button></div>`;
+        + `<button class="arr" data-act="stg-up" data-card="${k}" title="Move the ${lab[k].toLowerCase()} card forward" aria-label="Move the ${lab[k].toLowerCase()} card forward"${did(1) || b >= 10 ? " disabled" : ""}>›</button></div>`;
     });
     return `<div class="box"><div class="lbl"><b>Kanji flashcards</b><span class="m">as of last import</span></div>${rows.join("")}<div class="m" id="stgmsg"></div></div>`;
   }
@@ -1111,6 +1112,9 @@
     noteUntil: 0, noteText: "", seeking: false, wantPlay: false, seekTimer: null, slowEnd: -1, pausedAt: -1, btnTimer: null, tipTimer: null, active: false, total: 0 };
   const nfCues = () => (window.JSR_NF && window.JSR_NF.cues) || { ja: [], en: [] };
   const nfVideo = () => document.querySelector("video");
+  // our subtitles belong to the player page only: Netflix's menu pages also have <video> previews, and the old episode's lines
+  // must not draw on them or linger after the player closes
+  const nfWatching = () => /^\/watch\//.test(location.pathname);
   function nfIndexAt(t) {   // the Japanese line showing at time t, or -1
     const a = nfCues().ja; let lo = 0, hi = a.length - 1;
     while (lo <= hi) { const m = (lo + hi) >> 1; if (a[m].end <= t) lo = m + 1; else if (a[m].start > t) hi = m - 1; else return m; }
@@ -1253,7 +1257,7 @@
     c.toggle("jsr-m-en", mode === "jaen"); c.toggle("jsr-m-new", mode === "janew");
     nfRate(); nf.cur = -2;
   }
-  function nfRate() { const v = nfVideo(); if (!v) return; const r = nf.slowEnd >= 0 ? NF_SLOW : settings.subSpeed; if (Math.abs(v.playbackRate - r) > 0.001) v.playbackRate = r; }
+  function nfRate() { const v = nfVideo(); if (!v || !nfWatching()) return; const r = nf.slowEnd >= 0 ? NF_SLOW : settings.subSpeed; if (Math.abs(v.playbackRate - r) > 0.001) v.playbackRate = r; }
   // previous / repeat / next line (Netflix's own player seeks, through nf-hook.js)
   function nfJump(dir, slow) {
     const v = nfVideo(), a = nfCues().ja; if (!v || !a.length) return;
@@ -1297,7 +1301,14 @@
   function nfFrame() {
     requestAnimationFrame(nfFrame);
     const a = nfCues().ja, v = nfVideo();
-    if (!v || !nf.el) return;
+    if (!nf.el) return;
+    const watching = nfWatching() && !!v;
+    document.documentElement.classList.toggle("jsr-nf-on", nf.active && watching);
+    if (!watching) {   // menu page or player closed: show nothing
+      if (nf.cur !== -1 || nf.sig !== "-1:false") { nf.cur = -1; nf.sig = "-1:false"; nfDrawJa(-1); nf.en.textContent = ""; }
+      nf.note.hidden = true; nf.btns.hidden = true; nf.pausedAt = -1;
+      return;
+    }
     nfAvoidBar();
     const t = v.currentTime, i = a.length ? nfIndexAt(t) : -1;
     if (!nf.seeking && nf.slowEnd >= 0 && (t >= nf.slowEnd || t < nf.slowEnd - 60)) { nf.slowEnd = -1; nfRate(); }
@@ -1332,14 +1343,17 @@
       document.documentElement.appendChild(a); a.click(); a.remove();
     }
   }
+  function nfSettingsHtml() {   // subtitle settings, shown in a folding section of the Settings tab
+    const segBtn = (act, v, cur, label) => `<button class="sg${cur ? " on" : ""}" data-act="${act}" data-v="${v}">${label}</button>`;
+    return `<div class="box"><div class="m">Show</div><div class="sgs">${segBtn("nfview", "ja", settings.subView === "ja", "Japanese")}${segBtn("nfview", "jaen", settings.subView === "jaen", "+ English")}${segBtn("nfview", "janew", settings.subView === "janew", "+ new words")}</div></div>
+      <div class="box"><div class="m">Blur until you hover</div><label class="row">${sw("subBlurJa", settings.subBlurJa)}Japanese</label><label class="row">${sw("subBlurEn", settings.subBlurEn)}English</label></div>
+      <div class="box"><div class="m">Playing</div><label class="row">${sw("subPause", settings.subPause)}Pause at the end of each line</label>
+      <div class="row">Speed<span class="sgs" style="margin-left:auto;width:160px">${NF_SPEEDS.map(s => segBtn("nfspeed", s, settings.subSpeed === s, Math.round(s * 100) + "%")).join("")}</span></div></div>`;
+  }
   function subsHtml() {
     const N = window.JSR_NF, c = nfCues(), segBtn = (act, v, cur, label) => `<button class="sg${cur ? " on" : ""}" data-act="${act}" data-v="${v}">${label}</button>`;
     const tr = (lang, name) => { const t = N && N.chosen && N.chosen[lang]; return t ? `${name}: ${esc(t.label)} (${c[lang].length} lines)` : `${name}: none available`; };
     let h = (summary || gsum) ? pageHtml(true) + `<div class="m" style="margin-top:6px">Whole episode${nf.prep.size < c.ja.length ? `, still reading (${nf.prep.size} / ${c.ja.length} lines)` : ""}. Each subtitle line counts as one sentence.</div>` : "";
-    h += `<div class="box"><div class="m">Show</div><div class="sgs">${segBtn("nfview", "ja", settings.subView === "ja", "Japanese")}${segBtn("nfview", "jaen", settings.subView === "jaen", "+ English")}${segBtn("nfview", "janew", settings.subView === "janew", "+ new words")}</div></div>
-      <div class="box"><div class="m">Blur until you hover</div><label class="row">${sw("subBlurJa", settings.subBlurJa)}Japanese</label><label class="row">${sw("subBlurEn", settings.subBlurEn)}English</label></div>
-      <div class="box"><div class="m">Playing</div><label class="row">${sw("subPause", settings.subPause)}Pause at the end of each line</label>
-      <div class="row">Speed<span class="sgs" style="margin-left:auto;width:160px">${NF_SPEEDS.map(s => segBtn("nfspeed", s, settings.subSpeed === s, Math.round(s * 100) + "%")).join("")}</span></div></div>`;
     if (!N || !N.movieId) return h + `<div class="box m">Start an episode to load its subtitles.</div>`;
     const ready = nf.prep.size, tot = c.ja.length;
     h += `<div class="box"><div class="m">This episode</div><div class="m">${tr("ja", "Japanese")} · ${tr("en", "English")}</div>${tot && ready < tot ? `<div class="m">Reading the lines… ${ready} / ${tot}</div>` : ""}
@@ -1349,7 +1363,7 @@
   function nfStart() {
     window.addEventListener("jsr-nf", e => { if (e.detail && e.detail.what === "tracks") nfOnTracks(); });
     if (window.JSR_NF.cues.ja.length || window.JSR_NF.cues.en.length) nfOnTracks();
-    document.addEventListener("mousemove", () => { if (nf.el && nf.active) nfShowBtns(); }, true);
+    document.addEventListener("mousemove", () => { if (nf.el && nf.active && nfWatching()) nfShowBtns(); }, true);
     document.addEventListener("fullscreenchange", nfPlace);
     const v0 = () => { const v = nfVideo(); if (v && !v.__jsrRate) { v.__jsrRate = true; for (const ev of ["playing", "seeked", "ratechange"]) v.addEventListener(ev, () => { if (ev === "seeked") nfSeeking(false); nfRate(); }); } };
     setInterval(v0, 1000);
